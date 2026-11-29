@@ -64,10 +64,11 @@ class PatientNumberAssigner:
     def assign(self, patient: PatientOrm) -> None:
         if not patient.patient_number or not patient.patient_number.strip():
             return
+        patient_number = patient.patient_number.strip()
         if not self._locked:
             self._stack.enter_context(_patient_number_lock())
             self._locked = True
-        number = self._next_free(patient.patient_number)
+        number = self._next_free(patient_number)
         if number != patient.patient_number:
             patient.patient_number = number
             # So the device that uploaded the patient downloads the new number.
@@ -75,7 +76,7 @@ class PatientNumberAssigner:
 
     def _next_free(self, patient_number: str) -> str:
         match = _SUFFIX.match(patient_number)
-        base = match.group(1) if match else patient_number
+        base = (match.group(1) if match else patient_number).rstrip()
 
         # A locking read sees rows committed after this transaction's snapshot.
         rows = (
@@ -104,7 +105,7 @@ class PatientNumberAssigner:
             if suffix_match and suffix_match.group(1).rstrip() == normalized_base:
                 highest = max(highest, int(suffix_match.group(2)))
 
-        candidate = f"{base.rstrip()}({highest + 1})"
+        candidate = f"{base}({highest + 1})"
         if len(candidate) > MAX_PATIENT_NUMBER_LENGTH:
             raise PatientNumberTooLongError(
                 f"Patient number {patient_number!r} is already used, and adding a "

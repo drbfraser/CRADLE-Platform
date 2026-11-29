@@ -158,6 +158,26 @@ def test_create_duplicate_check_ignores_case(
     assert _stored_number(patient_id) == "SFX-CASE(1)"
 
 
+@pytest.mark.parametrize("patient_number", ["SFX-WS ", " SFX-WS", " SFX-WS(1) "])
+def test_create_trims_whitespace_before_duplicate_check(
+    database, api_post, patient_factory, created_patient_ids, patient_number
+):
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-WS")
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-WS(1)")
+
+    _, patient_id = _create(api_post, database, created_patient_ids, patient_number)
+
+    assert _stored_number(patient_id) == "SFX-WS(2)"
+
+
+def test_create_keeps_unused_number_without_whitespace(
+    database, api_post, created_patient_ids
+):
+    _, patient_id = _create(api_post, database, created_patient_ids, " SFX-TRIM ")
+
+    assert _stored_number(patient_id) == "SFX-TRIM"
+
+
 def test_create_treats_like_wildcards_literally(
     database, api_post, patient_factory, created_patient_ids
 ):
