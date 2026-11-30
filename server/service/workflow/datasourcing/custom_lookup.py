@@ -26,12 +26,7 @@ def pregnancy_gestational_age_weeks(
     pregnancy: dict, now: float | None = None
 ) -> int | None:
     """
-    ``start_date`` is a Unix timestamp (seconds)
     Return completed weeks of gestation for an ongoing pregnancy.
-    Returns None if the pregnancy has ended or has no start date.
-
-    Uses the same calculation as the frontend ``getNumOfWeeksDaysNumeric`` (client/src/shared/
-    utils/date.ts): round elapsed time to the nearest day, then convert to whole weeks.
     """
     start_date = pregnancy.get("start_date")
     if start_date is None or pregnancy.get("end_date") is not None:

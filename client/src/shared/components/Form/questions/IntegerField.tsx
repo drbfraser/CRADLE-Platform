@@ -11,11 +11,7 @@ import {
 import { QuestionFieldProps } from './types';
 
 // Generate a number to determine which group the patient is allocated to (revealed or concealed) in PAPAGAIO Study.
-// TODO: May need a more robust randomisation method in the future (live in the server rather than allow user to generate a number in the form).
 export const RANDOMISATION_USER_QUESTION_ID = 'randomisation_number';
-
-const DEFAULT_RANDOM_MIN = 0;
-const DEFAULT_RANDOM_MAX = 679;
 
 export const generateRandomInteger = (min: number, max: number) =>
   Math.floor(Math.random() * (max - min + 1)) + min;
@@ -34,10 +30,17 @@ export const IntegerField = ({
   const hasValue = answer.val !== undefined && answer.val !== null;
   const showGenerateButton =
     isRandomisation && renderState === FormRenderStateEnum.FIRST_SUBMIT;
+  const { numMin, numMax } = question;
+  const hasRange =
+    numMin !== undefined &&
+    numMin !== null &&
+    numMax !== undefined &&
+    numMax !== null;
 
   const handleGenerate = () => {
-    const min = question.numMin ?? DEFAULT_RANDOM_MIN;
-    const max = question.numMax ?? DEFAULT_RANDOM_MAX;
+    if (!hasRange) return;
+    const min = numMin;
+    const max = numMax;
     formContext.setNumberErrors((prevErrors) => ({
       ...prevErrors,
       [qid]: '',
@@ -101,7 +104,7 @@ export const IntegerField = ({
           <Button
             variant="contained"
             onClick={handleGenerate}
-            disabled={hasValue}
+            disabled={hasValue || !hasRange}
             sx={{ flexShrink: 0, height: 56 }}>
             Generate
           </Button>
