@@ -66,15 +66,15 @@ def submit_form(body: CreateFormSubmissionRequest):
         if form_template is None:
             return abort(404, description="Form template does not exist.")
 
-        # Verify that all required questions have answers
-        template_questions = form_template.questions
-        submitted_ids = {a.question_id for a in submission.answers}
-
-        for q in template_questions:
-            if q.required and q.id not in submitted_ids:
-                return abort(
-                    422, description=f"Missing answer for required question: {q.id}"
-                )
+        # Verify that all visible required questions have answers
+        missing_question = form_utils.get_missing_required_question(
+            form_template.questions, submission.answers
+        )
+        if missing_question is not None:
+            return abort(
+                422,
+                description=f"Missing answer for required question: {missing_question.id}",
+            )
 
     current_user = user_utils.get_current_user_from_jwt()
 
