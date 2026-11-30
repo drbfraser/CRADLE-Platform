@@ -10,6 +10,7 @@ from api.resources import forms_v2
 from common import form_utils
 from enums import QuestionTypeEnum
 from models import FormAnswerOrmV2, FormSubmissionOrmV2
+from tests.common.form_utils.helpers import make_question
 from validation.formsV2_models import (
     CreateFormSubmissionRequest,
     FormIdPath,
@@ -26,6 +27,7 @@ def form_context(monkeypatch):
             required=question_id == "required",
             question_type=QuestionTypeEnum.STRING,
             string_max_length=100,
+            visible_condition="[]",
         )
         for question_id in ("required", "optional", "new")
     ]
@@ -251,6 +253,77 @@ def test_create_and_patch_reject_wrong_answer_type(form_context, monkeypatch, me
     assert form.revision == 1
     create.assert_not_called()
     session.commit.assert_not_called()
+
+
+@pytest.mark.parametrize("method", ["POST", "PUT"])
+@pytest.mark.parametrize(
+    "parent_choice, accepted",
+    [
+        pytest.param(1, True, id="hidden-child"),
+        pytest.param(0, False, id="visible-child"),
+    ],
+)
+def test_required_answer_can_be_omitted_only_when_hidden(
+    form_context, monkeypatch, method, parent_choice, accepted
+):
+    form, template, session = form_context
+    original = list(form.answers)
+    template.questions = [
+        make_question(
+            "parent",
+            QuestionTypeEnum.MULTIPLE_CHOICE,
+            required=True,
+            mc_options=["yes", "no"],
+            order=0,
+        ),
+        make_question(
+            "child",
+            QuestionTypeEnum.STRING,
+            required=True,
+            order=1,
+            visible_condition=[
+                {
+                    "question_index": 0,
+                    "relation": "EQUAL_TO",
+                    "answers": {"mc_id_array": [0]},
+                }
+            ],
+        ),
+    ]
+    answers = [{"question_id": "parent", "answer": {"mc_id_array": [parent_choice]}}]
+    create = Mock()
+    monkeypatch.setattr(forms_v2.crud, "create", create)
+    monkeypatch.setattr(forms_v2, "require_patient_access", Mock())
+    monkeypatch.setattr(forms_v2.orm_serializer, "unmarshal", Mock(return_value=form))
+
+    def send():
+        if method == "POST":
+            return forms_v2.submit_form(
+                CreateFormSubmissionRequest(
+                    patient_id="patient",
+                    form_template_id="template",
+                    answers=answers,
+                )
+            )
+        return forms_v2.replace_form_answers(
+            FormIdPath(form_submission_id=form.id), replacement(answers)
+        )
+
+    if accepted:
+        _, status = send()
+        if method == "POST":
+            assert status == 201
+            create.assert_called_once()
+        else:
+            assert status == 200
+            session.commit.assert_called_once()
+    else:
+        with pytest.raises(HTTPException) as error:
+            send()
+        assert error.value.code == 422
+        assert form.answers == original
+        create.assert_not_called()
+        session.commit.assert_not_called()
 
 
 @pytest.mark.parametrize(

@@ -35,6 +35,7 @@ from models import (
     UserOrm,
 )
 from service import assoc, invariant, serialize, statsCalculation, view
+from service.patient_number import PatientNumberAssigner, PatientNumberTooLongError
 from validation import CradleBaseModel
 from validation.forms import FormList
 from validation.patients import (
@@ -67,6 +68,7 @@ class PatientTableEntry(CradleBaseModel):
     """
 
     id: str
+    patient_number: Optional[str] = None
     name: str
     village_number: str
     traffic_light_status: TrafficLightEnum
@@ -111,15 +113,21 @@ def create_patient(body: CreatePatientRequest):
         return abort(409, description=PATIENT_ID_DELETED_MSG.format(new_patient["id"]))
     patient = orm_serializer.unmarshal(PatientOrm, new_patient)
 
-    # Resolve invariants and set the creation timestamp for the patient ensuring
-    # that both the created and last_edited fields have the exact same value.
-    invariant.resolve_reading_invariants(patient)
-    creation_time = get_current_time()
-    patient.date_created = creation_time
-    patient.last_edited = creation_time
-    patient.is_archived = False
+    with PatientNumberAssigner() as patient_numbers:
+        try:
+            patient_numbers.assign(patient)
+        except PatientNumberTooLongError as err:
+            return abort(409, description=str(err))
 
-    crud.create(patient, refresh=True)
+        # Resolve invariants and set the creation timestamp for the patient ensuring
+        # that both the created and last_edited fields have the exact same value.
+        invariant.resolve_reading_invariants(patient)
+        creation_time = get_current_time()
+        patient.date_created = creation_time
+        patient.last_edited = creation_time
+        patient.is_archived = False
+
+        crud.create(patient, refresh=True)
 
     # Associate the patient with the user who created them
     current_user_orm = crud.read(UserOrm, id=current_user["id"])
@@ -465,6 +473,7 @@ def get_all_records_for_patient(
 
 class AdminPatientListItem(CradleBaseModel):
     id: str
+    patient_number: Optional[str] = None
     is_archived: bool
     name: str
 

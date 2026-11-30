@@ -7,11 +7,13 @@ from typing import TYPE_CHECKING, Literal, NamedTuple, Optional
 
 import data.db_operations as crud
 from common import commonUtil
+from common.form_visibility import is_question_visible
 from enums import QuestionTypeEnum
 from models import (
     FormClassificationOrm,
     FormClassificationOrmV2,
     FormOrm,
+    FormQuestionTemplateOrmV2,
     FormSubmissionOrmV2,
     FormTemplateOrm,
     FormTemplateOrmV2,
@@ -739,21 +741,34 @@ def validate_form_answers(
     return ValidationResult(True, "Answers are all valid", code=None)
 
 
+def get_missing_required_question(
+    questions: list[FormQuestionTemplateOrmV2], answers: list[FormAnswerBase]
+) -> FormQuestionTemplateOrmV2 | None:
+    """Return the first visible required question that has no answer."""
+    answered_ids = {answer.question_id for answer in answers}
+    for question in questions:
+        if (
+            question.required
+            and question.id not in answered_ids
+            and is_question_visible(question, questions, answers)
+        ):
+            return question
+    return None
+
+
 def validate_replacement_answers(
     form: FormSubmissionOrmV2, answers: list[ReplacementFormAnswer]
 ) -> ValidationResult:
     """Validate a complete set before changing any persisted answers."""
     template = crud.read(FormTemplateOrmV2, id=form.form_template_id)
     questions = {question.id: question for question in template.questions}
-    submitted_ids = {answer.question_id for answer in answers}
     existing_answers_by_question_id = {
         answer.question_id: json.loads(answer.answer) for answer in form.answers
     }
-    for question in template.questions:
-        if question.required and question.id not in submitted_ids:
-            return ValidationResult(
-                False, "Missing answer for required question.", code=422
-            )
+    if get_missing_required_question(template.questions, answers) is not None:
+        return ValidationResult(
+            False, "Missing answer for required question.", code=422
+        )
 
     changed_answers = []
     for form_answer in answers:
