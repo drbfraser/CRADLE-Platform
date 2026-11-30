@@ -196,7 +196,25 @@ def update_patient_info(path: PatientIdPath, body: UpdatePatientRequestBody):
 
     update_patient.pop("base", None)
 
-    crud.update(PatientOrm, update_patient, id=path.patient_id)
+    existing_patient = crud.read(PatientOrm, id=path.patient_id)
+    if existing_patient is None:
+        return abort(404, description=patient_not_found_message.format(path.patient_id))
+
+    renamed = False
+    with PatientNumberAssigner() as patient_numbers:
+        if "patient_number" in update_patient:
+            try:
+                number = patient_numbers.next_free_on_edit(
+                    path.patient_id,
+                    existing_patient.patient_number,
+                    update_patient["patient_number"],
+                )
+            except PatientNumberTooLongError as err:
+                return abort(409, description=str(err))
+            renamed = number != update_patient["patient_number"]
+            update_patient["patient_number"] = number
+
+        crud.update(PatientOrm, update_patient, id=path.patient_id)
     patient = crud.read(PatientOrm, id=path.patient_id)
     if patient is None:
         return abort(404, description=patient_not_found_message.format(path.patient_id))
@@ -204,8 +222,9 @@ def update_patient_info(path: PatientIdPath, body: UpdatePatientRequestBody):
     # Update the patient's last_edited timestamp only if there was no `base` field
     # in the request JSON. If there was then that means that this edit happened some
     # time in the past and is just being synced. In this case we want to keep the
-    # `last_edited` value which is present in the request.
-    if not base:
+    # `last_edited` value which is present in the request, unless the server changed
+    # the patient number, which the device that sent it has to download.
+    if not base or renamed:
         patient.last_edited = get_current_time()
         crud.db_session.commit()
         crud.db_session.refresh(patient)  # Need to refresh the patient after commit

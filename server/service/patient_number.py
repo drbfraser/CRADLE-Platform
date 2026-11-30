@@ -1,6 +1,6 @@
 import re
 from contextlib import ExitStack, contextmanager
-from typing import Iterator
+from typing import Iterator, Optional
 
 from sqlalchemy import or_, text
 
@@ -38,14 +38,20 @@ def _normalize(patient_number: str) -> str:
     return patient_number.rstrip().casefold()
 
 
+def _base_of(patient_number: str) -> str:
+    match = _SUFFIX.match(patient_number.strip())
+    return (match.group(1) if match else patient_number.strip()).rstrip()
+
+
 def _escape_like(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 class PatientNumberAssigner:
     """
-    Gives new patients a unique patient number by adding a "(N)" suffix when the
-    number is already used. Keep it open until the new patients are committed.
+    Gives created or edited patients a unique patient number by adding a "(N)"
+    suffix when the number is already used. Keep it open until the changes are
+    committed.
     """
 
     def __enter__(self) -> "PatientNumberAssigner":
@@ -62,21 +68,49 @@ class PatientNumberAssigner:
         self._locked = False
 
     def assign(self, patient: PatientOrm) -> None:
-        if not patient.patient_number or not patient.patient_number.strip():
-            return
-        patient_number = patient.patient_number.strip()
-        if not self._locked:
-            self._stack.enter_context(_patient_number_lock())
-            self._locked = True
-        number = self._next_free(patient_number)
+        number = self.next_free(patient.patient_number)
         if number != patient.patient_number:
             patient.patient_number = number
             # So the device that uploaded the patient downloads the new number.
             patient.last_edited = get_current_time()
 
-    def _next_free(self, patient_number: str) -> str:
-        match = _SUFFIX.match(patient_number)
-        base = (match.group(1) if match else patient_number).rstrip()
+    def next_free_on_edit(
+        self,
+        patient_id: str,
+        current_number: Optional[str],
+        new_number: Optional[str],
+    ) -> Optional[str]:
+        # Unchanged numbers are kept even if another patient shares them.
+        if new_number is None or _normalize(new_number) == _normalize(
+            current_number or ""
+        ):
+            return new_number
+        return self.next_free(new_number, patient_id, current_number)
+
+    def next_free(
+        self,
+        patient_number: Optional[str],
+        patient_id: Optional[str] = None,
+        current_number: Optional[str] = None,
+    ) -> Optional[str]:
+        """
+        `patient_id` is the patient being edited, whose own number is ignored. If the
+        number is taken and its `current_number` has the same base, it is kept.
+        """
+        if not patient_number or not patient_number.strip():
+            return patient_number
+        if not self._locked:
+            self._stack.enter_context(_patient_number_lock())
+            self._locked = True
+        return self._next_free(patient_number.strip(), patient_id, current_number)
+
+    def _next_free(
+        self,
+        patient_number: str,
+        patient_id: Optional[str],
+        current_number: Optional[str],
+    ) -> str:
+        base = _base_of(patient_number)
 
         # A locking read sees rows committed after this transaction's snapshot.
         rows = (
@@ -92,6 +126,8 @@ class PatientNumberAssigner:
             )
             .with_for_update(read=True)
         )
+        if patient_id is not None:
+            rows = rows.filter(PatientOrm.id != patient_id)
         existing = {_normalize(number) for (number,) in rows if number} | self._taken
 
         if _normalize(patient_number) not in existing:
@@ -99,6 +135,14 @@ class PatientNumberAssigner:
             return patient_number
 
         normalized_base = _normalize(base)
+        if (
+            current_number
+            and _normalize(_base_of(current_number)) == normalized_base
+            and _normalize(current_number) not in existing
+        ):
+            self._taken.add(_normalize(current_number))
+            return current_number.strip()
+
         highest = 0
         for number in existing:
             suffix_match = _SUFFIX.match(number)
