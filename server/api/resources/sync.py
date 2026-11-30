@@ -13,6 +13,7 @@ from api.authorization import (
     scope_patient_query,
 )
 from common import user_utils
+from common.commonUtil import get_current_time
 from common.patient_utils import PATIENT_ID_DELETED_MSG, PATIENT_NOT_FOUND_MSG
 from common.user_utils import UserDict
 from data import orm_serializer
@@ -251,6 +252,15 @@ def _sync_patients(
 
             if patient_to_create:
                 patient_numbers.assign(patient_to_create)
+            elif patient_to_update and "patient_number" in patient_to_update[1]:
+                _, values = patient_to_update
+                number = patient_numbers.next_free_on_edit(
+                    patient_id, server_patient.patient_number, values["patient_number"]
+                )
+                if number != values["patient_number"]:
+                    values["patient_number"] = number
+                    # So the device that uploaded the edit downloads the new number.
+                    values["last_edited"] = get_current_time()
 
             # Queue models as validation completes without exceptions
             # Why is it being done like this? This seems needlessly convoluted.

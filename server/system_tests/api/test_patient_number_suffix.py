@@ -229,16 +229,229 @@ def test_patients_without_number_are_not_suffixed(
     assert [_stored_number(patient["id"]) for patient in patients] == [None, None]
 
 
-def test_editing_number_to_a_used_one_is_not_suffixed(
-    api_get, api_put, patient_factory
-):
+def _edit(database, api_get, api_put, patient_id: str, **changes):
+    patient = decamelize(api_get(f"/api/patients/{patient_id}/info").json())
+    patient.update(changes)
+    response = api_put(endpoint=f"/api/patients/{patient_id}/info", json=patient)
+    database.session.commit()
+    return response
+
+
+def _sync_edit(database, api_post, patients: list[tuple[str, str]]):
+    database.session.commit()
+    last_sync = int(time.time()) - 10
+    body = []
+    for patient_id, patient_number in patients:
+        server_patient = crud.read(PatientOrm, id=patient_id)
+        body.append(
+            {
+                "id": patient_id,
+                "patient_number": patient_number,
+                "name": server_patient.name,
+                "sex": server_patient.sex.value,
+                "date_of_birth": str(server_patient.date_of_birth),
+                "is_exact_date_of_birth": server_patient.is_exact_date_of_birth,
+                "last_edited": last_sync + 1,
+                "base": server_patient.last_edited,
+            }
+        )
+    response = api_post(endpoint=f"/api/sync/patients?since={last_sync}", json=body)
+    database.session.commit()
+    return response
+
+
+def test_edit_to_used_number_gets_suffix(database, api_get, api_put, patient_factory):
     patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-EDIT")
     patient_id = str(uuid.uuid4())
     patient_factory.create(id=patient_id, patient_number="SFX-OTHER")
 
-    patient = decamelize(api_get(f"/api/patients/{patient_id}/info").json())
-    patient["patient_number"] = "SFX-EDIT"
-    response = api_put(endpoint=f"/api/patients/{patient_id}/info", json=patient)
+    response = _edit(database, api_get, api_put, patient_id, patient_number="SFX-EDIT")
 
     assert response.status_code == 200
-    assert _stored_number(patient_id) == "SFX-EDIT"
+    assert response.json()["patientNumber"] == "SFX-EDIT(1)"
+    assert _stored_number(patient_id) == "SFX-EDIT(1)"
+
+
+def test_edit_back_to_base_number_keeps_own_suffix(
+    database, api_get, api_put, patient_factory
+):
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-BACK")
+    patient_id = str(uuid.uuid4())
+    patient_factory.create(id=patient_id, patient_number="SFX-BACK(1)")
+
+    _edit(database, api_get, api_put, patient_id, patient_number="SFX-BACK")
+
+    assert _stored_number(patient_id) == "SFX-BACK(1)"
+
+
+@pytest.mark.parametrize(
+    ("typed", "expected"),
+    [
+        ("SFX-ABC", "SFX-ABC(1)"),
+        ("SFX-ABC(2)", "SFX-ABC(1)"),
+        ("SFX-ABC(5)", "SFX-ABC(5)"),
+    ],
+)
+def test_edit_within_own_suffix_group_keeps_own_suffix_when_taken(
+    database, api_get, api_put, patient_factory, typed, expected
+):
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-ABC")
+    patient_id = str(uuid.uuid4())
+    patient_factory.create(id=patient_id, patient_number="SFX-ABC(1)")
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-ABC(2)")
+
+    response = _edit(database, api_get, api_put, patient_id, patient_number=typed)
+
+    assert response.status_code == 200
+    assert _stored_number(patient_id) == expected
+
+
+def test_edit_from_other_group_uses_next_suffix(
+    database, api_get, api_put, patient_factory
+):
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-GRP")
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-GRP(2)")
+    patient_id = str(uuid.uuid4())
+    patient_factory.create(id=patient_id, patient_number="SFX-ELSE")
+
+    _edit(database, api_get, api_put, patient_id, patient_number="SFX-GRP")
+
+    assert _stored_number(patient_id) == "SFX-GRP(3)"
+
+
+def test_sync_edit_back_to_base_number_keeps_own_suffix(
+    database, api_post, patient_factory
+):
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-VHT")
+    patient_id = str(uuid.uuid4())
+    patient_factory.create(id=patient_id, patient_number="SFX-VHT(1)")
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-VHT(2)")
+
+    response = _sync_edit(database, api_post, [(patient_id, "SFX-VHT")])
+
+    assert response.status_code == 200
+    assert _stored_number(patient_id) == "SFX-VHT(1)"
+    downloaded = {
+        patient["id"]: patient["patient_number"]
+        for patient in decamelize(response.json())["patients"]
+    }
+    assert downloaded[patient_id] == "SFX-VHT(1)"
+
+
+def test_edit_to_own_number_with_different_case_is_not_suffixed(
+    database, api_get, api_put, patient_factory
+):
+    patient_id = str(uuid.uuid4())
+    patient_factory.create(id=patient_id, patient_number="sfx-own")
+
+    _edit(database, api_get, api_put, patient_id, patient_number="SFX-OWN")
+
+    assert _stored_number(patient_id) == "SFX-OWN"
+
+
+def test_edit_other_fields_keeps_existing_duplicate(
+    database, api_get, api_put, patient_factory
+):
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-DUP")
+    patient_id = str(uuid.uuid4())
+    patient_factory.create(id=patient_id, patient_number="SFX-DUP")
+
+    response = _edit(database, api_get, api_put, patient_id, name="Renamed")
+
+    assert response.status_code == 200
+    patient = crud.read(PatientOrm, id=patient_id)
+    assert (patient.name, patient.patient_number) == ("Renamed", "SFX-DUP")
+
+
+def test_edit_can_clear_number(database, api_get, api_put, patient_factory):
+    patient_id = str(uuid.uuid4())
+    patient_factory.create(id=patient_id, patient_number="SFX-CLEAR")
+
+    response = _edit(database, api_get, api_put, patient_id, patient_number="")
+
+    assert response.status_code == 200
+    assert _stored_number(patient_id) == ""
+
+
+def test_edit_rejects_suffix_longer_than_limit(
+    database, api_get, api_put, patient_factory
+):
+    long_number = "SFX-" + "7" * 46
+    patient_factory.create(id=str(uuid.uuid4()), patient_number=long_number)
+    patient_id = str(uuid.uuid4())
+    patient_factory.create(id=patient_id, patient_number="SFX-LONG")
+
+    response = _edit(database, api_get, api_put, patient_id, patient_number=long_number)
+
+    assert response.status_code == 409
+    assert _stored_number(patient_id) == "SFX-LONG"
+
+
+def test_edit_with_base_updates_last_edited_when_suffixed(
+    database, api_get, api_put, patient_factory
+):
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-BASE")
+    patient_id = str(uuid.uuid4())
+    patient_factory.create(id=patient_id, patient_number="SFX-MINE", last_edited=5)
+
+    response = _edit(
+        database,
+        api_get,
+        api_put,
+        patient_id,
+        patient_number="SFX-BASE",
+        last_edited=6,
+        base=5,
+    )
+
+    assert response.status_code == 200
+    patient = crud.read(PatientOrm, id=patient_id)
+    assert patient.patient_number == "SFX-BASE(1)"
+    assert patient.last_edited > 6
+
+
+def test_sync_edit_to_used_number_gets_suffix(database, api_post, patient_factory):
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-SYNC")
+    patient_id = str(uuid.uuid4())
+    patient_factory.create(id=patient_id, patient_number="SFX-MINE-2")
+
+    response = _sync_edit(database, api_post, [(patient_id, "SFX-SYNC")])
+
+    assert response.status_code == 200
+    assert _stored_number(patient_id) == "SFX-SYNC(1)"
+    downloaded = {
+        patient["id"]: patient["patient_number"]
+        for patient in decamelize(response.json())["patients"]
+    }
+    assert downloaded[patient_id] == "SFX-SYNC(1)"
+
+
+def test_sync_edits_to_same_new_number_get_suffixes(
+    database, api_post, patient_factory
+):
+    patient_ids = [str(uuid.uuid4()), str(uuid.uuid4())]
+    patient_factory.create(id=patient_ids[0], patient_number="SFX-A")
+    patient_factory.create(id=patient_ids[1], patient_number="SFX-B")
+
+    response = _sync_edit(
+        database, api_post, [(patient_ids[0], "SFX-NEW"), (patient_ids[1], "SFX-NEW")]
+    )
+
+    assert response.status_code == 200
+    assert [_stored_number(patient_id) for patient_id in patient_ids] == [
+        "SFX-NEW",
+        "SFX-NEW(1)",
+    ]
+
+
+def test_sync_edit_without_number_change_keeps_existing_duplicate(
+    database, api_post, patient_factory
+):
+    patient_factory.create(id=str(uuid.uuid4()), patient_number="SFX-SAME")
+    patient_id = str(uuid.uuid4())
+    patient_factory.create(id=patient_id, patient_number="SFX-SAME")
+
+    response = _sync_edit(database, api_post, [(patient_id, "SFX-SAME")])
+
+    assert response.status_code == 200
+    assert _stored_number(patient_id) == "SFX-SAME"
