@@ -23,6 +23,8 @@ def make_question(
     mc_options: list[str] | None = None,
     allow_past_dates: bool | None = True,
     allow_future_dates: bool | None = True,
+    order: int = 0,
+    visible_condition: list[dict] | None = None,
 ) -> SimpleNamespace:
     question = SimpleNamespace()
     question.id = question_id
@@ -34,6 +36,8 @@ def make_question(
     question.mc_options = json.dumps(mc_options if mc_options is not None else [])
     question.allow_past_dates = allow_past_dates
     question.allow_future_dates = allow_future_dates
+    question.order = order
+    question.visible_condition = json.dumps(visible_condition or [])
     return question
 
 
