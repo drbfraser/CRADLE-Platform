@@ -32,6 +32,7 @@ from service.patient_authorization import (
     can_assign_existing_patient,
     can_perform_referral_action,
 )
+from service.patient_number import PatientNumberAssigner
 from service.workflow.workflow_service import (
     WorkflowService,
     _resolve_workflow_template_text,
@@ -90,6 +91,15 @@ class SyncPatientsResponse(CradleBaseModel):
 @api_sync.post("/patients", responses={200: SyncPatientsResponse})
 def sync_patients(query: LastSyncQueryParam, body: SyncPatientsBody):
     """Sync Patients"""
+    with PatientNumberAssigner() as patient_numbers:
+        return _sync_patients(query, body, patient_numbers)
+
+
+def _sync_patients(
+    query: LastSyncQueryParam,
+    body: SyncPatientsBody,
+    patient_numbers: PatientNumberAssigner,
+):
     current_user = user_utils.get_current_user_from_jwt()
     last_sync = query.since
 
@@ -239,6 +249,9 @@ def sync_patients(query: LastSyncQueryParam, body: SyncPatientsBody):
                         PatientAssociationsOrm, association
                     )
 
+            if patient_to_create:
+                patient_numbers.assign(patient_to_create)
+
             # Queue models as validation completes without exceptions
             # Why is it being done like this? This seems needlessly convoluted.
             models = [
@@ -275,6 +288,7 @@ def sync_patients(query: LastSyncQueryParam, body: SyncPatientsBody):
         for data in pregnancies_to_update:
             crud.update(PregnancyOrm, data.values, autocommit=False, id=data.key_value)
     crud.db_session.commit()
+    patient_numbers.release()
 
     # Read all patients that have been created or updated since last sync
     current_user = cast("dict[Any, Any]", current_user)

@@ -575,7 +575,7 @@ def test_create_patient_without_patient_number_leaves_it_empty(database, api_pos
         crud.delete_by(PatientOrm, id=patient_id)
 
 
-def test_patients_can_share_patient_number(database, api_post):
+def test_duplicate_patient_number_gets_suffix(database, api_post):
     patient_ids = []
     try:
         for _ in range(2):
@@ -587,8 +587,10 @@ def test_patients_can_share_patient_number(database, api_post):
             patient_ids.append(response.json()["id"])
 
         assert patient_ids[0] != patient_ids[1]
-        for patient_id in patient_ids:
-            assert crud.read(PatientOrm, id=patient_id).patient_number == "IDN-SHARED"
+        assert [
+            crud.read(PatientOrm, id=patient_id).patient_number
+            for patient_id in patient_ids
+        ] == ["IDN-SHARED", "IDN-SHARED(1)"]
     finally:
         for patient_id in patient_ids:
             crud.delete_by(PatientOrm, id=patient_id)
