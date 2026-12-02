@@ -586,6 +586,46 @@ describe('Blockly workspace rules', () => {
     );
   });
 
+  it('loads and re-exports assessment collection date rules', () => {
+    const rule = JSON.stringify({
+      '>': [{ var: 'assessments[-2].date_assessed' }, { date: '2020-10-10' }],
+    });
+
+    loadJsonLogicToWorkspace(workspace, rule, TEST_VARIABLES);
+
+    const root = getConditionRootBlocks(workspace)[0]!;
+
+    const left = root.getInputTargetBlock('LEFT');
+
+    expect(left?.type).toBe('assessment_collection');
+    expect(left?.getFieldValue('FIELD')).toBe('date_assessed');
+    expect(left?.getFieldValue('ASSESSMENT')).toBe(2);
+
+    expect(JSON.parse(workspaceToJsonLogic(workspace)!)).toEqual(
+      JSON.parse(rule)
+    );
+  });
+
+  it('loads and re-exports assessment collection boolean rules', () => {
+    const rule = JSON.stringify({
+      '==': [{ var: 'assessments[-3].follow_up_needed' }, true],
+    });
+
+    loadJsonLogicToWorkspace(workspace, rule, TEST_VARIABLES);
+
+    const root = getConditionRootBlocks(workspace)[0]!;
+
+    const left = root.getInputTargetBlock('LEFT');
+
+    expect(left?.type).toBe('assessment_collection');
+    expect(left?.getFieldValue('FIELD')).toBe('follow_up_needed');
+    expect(left?.getFieldValue('ASSESSMENT')).toBe(3);
+
+    expect(JSON.parse(workspaceToJsonLogic(workspace)!)).toEqual(
+      JSON.parse(rule)
+    );
+  });
+
   describe('variable-length AND/OR block', () => {
     const THREE_CONDITIONS = {
       and: [

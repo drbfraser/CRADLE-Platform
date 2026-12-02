@@ -87,6 +87,12 @@ _REFERRAL_FIELDS: dict[str, WorkflowVariableTypeEnum] = {
     "comment": T.STRING,
 }
 
+_ASSESSMENT_FIELDS = {
+    "follow_up_needed": T.BOOLEAN,
+    "date_assessed": T.DATE,
+    "diagnosis": T.STRING,
+}
+
 # all_wf: marshaled workflow_instance (shallow).
 _ALL_WF_FIELDS: dict[str, WorkflowVariableTypeEnum] = {
     "start_date": T.DATE,
@@ -139,7 +145,10 @@ def _infer_from_field_path(
     if namespace == "all_wf":
         return _ALL_WF_FIELDS.get(field_path[-1])
 
-    if namespace in ("assessments", "forms"):
+    if namespace == "assessments":
+        return _ASSESSMENT_FIELDS.get(field_path[-1])
+
+    if namespace in ("forms"):
         # Phase 4 placeholders; extend when resolvers return stable shapes.
         return None
 

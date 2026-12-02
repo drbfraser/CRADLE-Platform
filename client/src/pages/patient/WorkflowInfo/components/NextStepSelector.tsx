@@ -211,6 +211,58 @@ export default function NextStepSelector({
         </>
       );
     }
+    if (variable.startsWith('assessments[latest].')) {
+      return (
+        <>
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+              fontWeight: 700,
+            }}>
+            ⚠ No Assessment Records Found
+          </Typography>
+
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+            }}>
+            This condition requires at least one assessment record, but no
+            assessment records are available for this patient.
+          </Typography>
+        </>
+      );
+    }
+
+    const assessmentMatch = variable.match(/^assessments\[-(\d+)\]\./);
+
+    if (assessmentMatch) {
+      const assessmentNumber = Number(assessmentMatch[1]);
+
+      return (
+        <>
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+              fontWeight: 700,
+            }}>
+            ⚠ Additional Assessment Records Required
+          </Typography>
+
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+            }}>
+            This condition requires {assessmentNumber} assessment records, but
+            the requested assessment record is not available for this patient.
+          </Typography>
+        </>
+      );
+    }
+
     return null;
   };
 

@@ -75,6 +75,17 @@ export function buildToolboxConfig(variables: WorkflowVariable[]) {
               },
             ],
           },
+          {
+            kind: 'category',
+            name: 'Assessment Collection',
+            colour: '20',
+            contents: [
+              {
+                kind: 'block',
+                type: 'assessment_collection',
+              },
+            ],
+          },
         ],
       },
       {
