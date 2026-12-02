@@ -507,10 +507,10 @@ def seed():
 
     print(f"{count + 1}/{len(patient_list)} Patients have been seeded")
 
-    # print("Seeding PAPAGAIO Research Study Workflow Template...")
-    # create_complex_workflow_classification()
-    # create_complex_workflow_template()
-    # print("PAPAGAIO Research Study Workflow Template has been seeded")
+    print("Seeding PAPAGAIO Research Study Workflow Template...")
+    create_complex_workflow_classification()
+    create_complex_workflow_template()
+    print("PAPAGAIO Research Study Workflow Template has been seeded")
 
     print("Seeding PAPAGAIO Diagnosis Workflow Template...")
     from server.seed.seed_workflow_papagaio import (
@@ -2759,6 +2759,7 @@ def create_complex_workflow_template_step_forms_v2():
             "id": "prerequisites_form_template",
             "version": 1,
             "form_classification_id": "prerequisites_classification",
+            "archived": True,
         }
 
         create_form_template_for_workflow_v2(
@@ -2776,6 +2777,7 @@ def create_complex_workflow_template_step_forms_v2():
             "id": "papagaio_consent_form_template",
             "version": 1,
             "form_classification_id": "papagaio_consent_classification",
+            "archived": True,
         }
 
         create_form_template_for_workflow_v2(
@@ -2794,6 +2796,7 @@ def create_complex_workflow_template_step_forms_v2():
             "id": "papagaio_randomized_treatment_plan_form_template",
             "version": 1,
             "form_classification_id": "papagaio_randomized_treatment_plan_classification",
+            "archived": True,
         }
 
         create_form_template_for_workflow_v2(
@@ -2812,6 +2815,7 @@ def create_complex_workflow_template_step_forms_v2():
             "id": "papagaio_observation_treatment_plan_form_template",
             "version": 1,
             "form_classification_id": "papagaio_observation_treatment_plan_classification",
+            "archived": True,
         }
 
         create_form_template_for_workflow_v2(
