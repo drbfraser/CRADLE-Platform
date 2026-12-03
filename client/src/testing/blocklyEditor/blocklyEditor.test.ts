@@ -376,7 +376,7 @@ describe('Blockly workspace rules', () => {
 
       expect(JSON.parse(workspaceToJsonLogic(workspace)!)).toEqual({
         '>': [
-          { var: 'vitals[latest].heart_rate' },
+          { var: 'vitals[-1].heart_rate' },
           { var: 'vitals[-2].heart_rate' },
         ],
       });

@@ -105,7 +105,7 @@ jsonLogicGenerator.forBlock['vital_collection'] = function (block) {
     return ['null', 0];
   }
 
-  const readingPrefix = reading <= 1 ? 'vitals[latest]' : `vitals[-${reading}]`;
+  const readingPrefix = `vitals[-${reading}]`;
 
   const variable = baseTag.replace('vitals[latest]', readingPrefix);
 
@@ -122,8 +122,7 @@ jsonLogicGenerator.forBlock['pregnancy_collection'] = function (block) {
     return ['null', 0];
   }
 
-  const pregnancyPrefix =
-    pregnancy <= 1 ? 'pregnancies[latest]' : `pregnancies[-${pregnancy}]`;
+  const pregnancyPrefix = `pregnancies[-${pregnancy}]`;
 
   const variable = baseTag.replace('pregnancies[latest]', pregnancyPrefix);
 
@@ -152,8 +151,7 @@ jsonLogicGenerator.forBlock['referral_collection'] = function (block) {
     return ['null', 0];
   }
 
-  const referralPrefix =
-    referral <= 1 ? 'referrals[latest]' : `referrals[-${referral}]`;
+  const referralPrefix = `referrals[-${referral}]`;
 
   const variable = baseTag.replace('referrals[latest]', referralPrefix);
 
@@ -170,8 +168,7 @@ jsonLogicGenerator.forBlock['assessment_collection'] = function (block) {
     return ['null', 0];
   }
 
-  const assessmentPrefix =
-    assessment <= 1 ? 'assessments[latest]' : `assessments[-${assessment}]`;
+  const assessmentPrefix = `assessments[-${assessment}]`;
 
   const variable = baseTag.replace('assessments[latest]', assessmentPrefix);
 
