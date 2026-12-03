@@ -81,6 +81,33 @@ export default function NextStepSelector({
       return null;
     }
 
+    if (
+      variable.startsWith('vitals[latest].') ||
+      variable.startsWith('vitals[-1].')
+    ) {
+      return (
+        <>
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+              fontWeight: 700,
+            }}>
+            ⚠ No Vital Readings Found
+          </Typography>
+
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+            }}>
+            This condition requires at least one reading, but no readings are
+            available for this patient.
+          </Typography>
+        </>
+      );
+    }
+
     const vitalMatch = variable.match(/^vitals\[-(\d+)\]\./);
 
     if (vitalMatch) {
@@ -109,7 +136,10 @@ export default function NextStepSelector({
       );
     }
 
-    if (variable.startsWith('pregnancies[latest].')) {
+    if (
+      variable.startsWith('pregnancies[latest].') ||
+      variable.startsWith('pregnancies[-1].')
+    ) {
       return (
         <>
           <Typography
@@ -160,7 +190,10 @@ export default function NextStepSelector({
         </>
       );
     }
-    if (variable.startsWith('referrals[latest].')) {
+    if (
+      variable.startsWith('referrals[latest].') ||
+      variable.startsWith('referrals[-1].')
+    ) {
       return (
         <>
           <Typography
@@ -211,7 +244,10 @@ export default function NextStepSelector({
         </>
       );
     }
-    if (variable.startsWith('assessments[latest].')) {
+    if (
+      variable.startsWith('assessments[latest].') ||
+      variable.startsWith('assessments[-1].')
+    ) {
       return (
         <>
           <Typography
