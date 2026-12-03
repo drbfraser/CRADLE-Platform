@@ -99,10 +99,17 @@ export const REFERRAL_COLLECTION_TAG_MAP: Record<string, string> = {
   comment: 'referrals[latest].comment',
 };
 
+export const ASSESSMENT_COLLECTION_TAG_MAP: Record<string, string> = {
+  follow_up_needed: 'assessments[latest].follow_up_needed',
+  date_assessed: 'assessments[latest].date_assessed',
+  diagnosis: 'assessments[latest].diagnosis',
+};
+
 const COLLECTION_TAG_MAPS: Record<string, Record<string, string>> = {
   vital_collection: VITAL_COLLECTION_TAG_MAP,
   pregnancy_collection: PREGNANCY_COLLECTION_TAG_MAP,
   referral_collection: REFERRAL_COLLECTION_TAG_MAP,
+  assessment_collection: ASSESSMENT_COLLECTION_TAG_MAP,
 };
 
 function variableDisplayName(v: WorkflowVariable): string {
@@ -768,6 +775,45 @@ export function registerBlocks(variables: WorkflowVariable[]): void {
         .appendField('Referral #')
         .appendField(new Blockly.FieldNumber(1, 1, null, 1), 'REFERRAL');
       applyReferralCollectionType(this, 'date_referred');
+    },
+  };
+
+  const ASSESSMENT_COLLECTION_TYPES: Record<string, string> = {
+    follow_up_needed: 'Boolean',
+    date_assessed: 'Date',
+    diagnosis: 'String',
+  };
+
+  function applyAssessmentCollectionType(block: Blockly.Block, field: string) {
+    const outputType = ASSESSMENT_COLLECTION_TYPES[field] ?? 'String';
+
+    block.setOutput(true, outputType);
+    block.setOutputShape(outputType === 'Date' ? DATE_OUTPUT_SHAPE : null);
+    block.setColour(TYPE_COLOURS[outputType]);
+  }
+
+  Blockly.Blocks['assessment_collection'] = {
+    init: function (this: Blockly.Block) {
+      this.appendDummyInput()
+        .appendField('Assessment')
+        .appendField(
+          new Blockly.FieldDropdown(
+            [
+              ['Follow-up Needed', 'follow_up_needed'],
+              ['Date Assessed', 'date_assessed'],
+              ['Diagnosis', 'diagnosis'],
+            ],
+            (value: string) => {
+              applyAssessmentCollectionType(this, value);
+              return value;
+            }
+          ),
+          'FIELD'
+        )
+        .appendField('Record #')
+        .appendField(new Blockly.FieldNumber(1, 1, null, 1), 'ASSESSMENT');
+
+      applyAssessmentCollectionType(this, 'follow_up_needed');
     },
   };
 

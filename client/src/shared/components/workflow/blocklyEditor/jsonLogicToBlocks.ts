@@ -8,6 +8,7 @@ import {
   VITAL_COLLECTION_TAG_MAP,
   PREGNANCY_COLLECTION_TAG_MAP,
   REFERRAL_COLLECTION_TAG_MAP,
+  ASSESSMENT_COLLECTION_TAG_MAP,
 } from './blocks';
 import { getNextTopBlockPosition } from './blocklyWorkspaceUtils';
 import { resolveVariableBlockType } from './variableGrouping';
@@ -326,6 +327,36 @@ function createBlockFromRule(
 
       block.setFieldValue(field, 'FIELD');
       block.setFieldValue(referral, 'REFERRAL');
+
+      return block;
+    }
+
+    const AssessmentCollectionMatch = tag.match(
+      /^assessments\[-(\d+)\]\.(.+)$/
+    );
+
+    if (AssessmentCollectionMatch) {
+      const [, assessment] = AssessmentCollectionMatch;
+
+      const field = Object.entries(ASSESSMENT_COLLECTION_TAG_MAP).find(
+        ([, backendTag]) =>
+          backendTag.replace(
+            'assessments[latest]',
+            `assessments[-${assessment}]`
+          ) === tag
+      )?.[0];
+
+      if (!field) {
+        return null;
+      }
+
+      const block = workspace.newBlock('assessment_collection');
+
+      block.initSvg();
+      block.render();
+
+      block.setFieldValue(field, 'FIELD');
+      block.setFieldValue(assessment, 'ASSESSMENT');
 
       return block;
     }
