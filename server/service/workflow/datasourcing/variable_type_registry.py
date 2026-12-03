@@ -76,6 +76,7 @@ _PREGNANCY_FIELDS: dict[str, WorkflowVariableTypeEnum] = {
     "outcome": T.STRING,
     "last_edited": T.DATE,
     "patient_id": T.STRING,
+    "gestational_age_weeks": T.INTEGER,
 }
 
 _REFERRAL_FIELDS: dict[str, WorkflowVariableTypeEnum] = {

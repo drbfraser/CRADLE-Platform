@@ -44,10 +44,14 @@ from models import (
     WorkflowVariableCatalogueOrm,
     db,
 )
-from seed_users import (
+from seed.helpers import (
+    create_lang_text,
+    create_workflow_template_step_with_form_and_branches,
+)
+from seed.seed_users import (
     clear_user_pool as empty_user_pool,
 )
-from seed_users import (
+from seed.seed_users import (
     facilities_list,
     seed_minimal_users,
     seed_test_users,
@@ -507,6 +511,14 @@ def seed():
     create_complex_workflow_classification()
     create_complex_workflow_template()
     print("PAPAGAIO Research Study Workflow Template has been seeded")
+
+    print("Seeding PAPAGAIO Diagnosis Workflow Template...")
+    from server.seed.seed_workflow_papagaio import (
+        create_papagaio_diagnosis_workflow_template,
+    )
+
+    create_papagaio_diagnosis_workflow_template()
+    print("PAPAGAIO Diagnosis Workflow Template has been seeded")
 
     print("Complete!")
 
@@ -1613,22 +1625,6 @@ def create_relay_nums():
         db.session.commit()
 
 
-def create_lang_text(text_en, text_fr=None):
-    """
-    Create a string_id plus its LangVersionOrmV2 row(s).
-
-    Temporary seeding helper for the workflow-language demo slice - real
-    multi-lang authoring will go through the editor UI/API instead.
-    """
-    string_id = get_uuid()
-    db.session.add(LangVersionOrmV2(string_id=string_id, lang="English", text=text_en))
-    if text_fr:
-        db.session.add(
-            LangVersionOrmV2(string_id=string_id, lang="French", text=text_fr)
-        )
-    return string_id
-
-
 def create_single_step_workflow_classification():
     classification_id = "wc-single-step-1"
 
@@ -2665,20 +2661,6 @@ def create_complex_workflow_template_steps():
         )
 
 
-def create_workflow_template_step_with_form_and_branches(
-    template_step: dict, form_id: str, template_step_branches: list[dict]
-) -> None:
-    form_template_orm = crud.read(FormTemplateOrmV2, id=form_id)
-    template_step_orm = WorkflowTemplateStepOrm(form=form_template_orm, **template_step)
-
-    for branch in template_step_branches:
-        template_step_branch_orm = WorkflowTemplateStepBranchOrm(**branch)
-        template_step_orm.branches.append(template_step_branch_orm)
-
-    db.session.add(template_step_orm)
-    db.session.commit()
-
-
 def create_complex_workflow_template_step_form_classifications_v2():
     if crud.read(FormClassificationOrmV2, id="prerequisites_classification") is None:
         prerequisites_name_string_id = get_uuid()
@@ -2777,6 +2759,7 @@ def create_complex_workflow_template_step_forms_v2():
             "id": "prerequisites_form_template",
             "version": 1,
             "form_classification_id": "prerequisites_classification",
+            "archived": True,
         }
 
         create_form_template_for_workflow_v2(
@@ -2794,6 +2777,7 @@ def create_complex_workflow_template_step_forms_v2():
             "id": "papagaio_consent_form_template",
             "version": 1,
             "form_classification_id": "papagaio_consent_classification",
+            "archived": True,
         }
 
         create_form_template_for_workflow_v2(
@@ -2812,6 +2796,7 @@ def create_complex_workflow_template_step_forms_v2():
             "id": "papagaio_randomized_treatment_plan_form_template",
             "version": 1,
             "form_classification_id": "papagaio_randomized_treatment_plan_classification",
+            "archived": True,
         }
 
         create_form_template_for_workflow_v2(
@@ -2830,6 +2815,7 @@ def create_complex_workflow_template_step_forms_v2():
             "id": "papagaio_observation_treatment_plan_form_template",
             "version": 1,
             "form_classification_id": "papagaio_observation_treatment_plan_classification",
+            "archived": True,
         }
 
         create_form_template_for_workflow_v2(
