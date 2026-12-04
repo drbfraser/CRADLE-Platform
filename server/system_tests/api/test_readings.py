@@ -3,7 +3,7 @@ from humps import decamelize
 
 import data.db_operations as crud
 from common.print_utils import pretty_print
-from models import ReadingOrm
+from models import ReadingOrm, ReferralOrm
 
 
 def test_invalid_reading_not_created(
@@ -97,3 +97,163 @@ def test_reading_sync_updates_only_retest_date(
     assert stored.date_retest_needed == expected_date
     assert stored.user_id == 2
     assert stored.systolic_blood_pressure == 110
+
+
+URINE_TEST = {
+    "leukocytes": "+",
+    "nitrites": "++",
+    "glucose": "NAD",
+    "protein": "+++",
+    "blood": "NAD",
+}
+
+
+def _edit_body(**overrides):
+    return {
+        "systolicBloodPressure": 170,
+        "diastolicBloodPressure": 115,
+        "heartRate": 90,
+        "symptoms": ["Headache", "Blurred vision"],
+        "isFlaggedForFollowUp": True,
+        **overrides,
+    }
+
+
+def _stored_reading(reading_id):
+    crud.db_session.rollback()
+    return crud.read(ReadingOrm, id=reading_id)
+
+
+def test_edit_reading_updates_fields_and_color(
+    patient_factory, reading_factory, api_put
+):
+    patient = patient_factory.create()
+    reading = reading_factory.create(patient_id=patient.id, user_id=2)
+    assert _stored_reading(reading.id).traffic_light_status == "GREEN"
+    crud.db_session.query(ReadingOrm).filter_by(id=reading.id).update(
+        {"last_edited": 1000}
+    )
+    crud.db_session.commit()
+
+    response = api_put(endpoint=f"/api/readings/{reading.id}", json=_edit_body())
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["trafficLightStatus"] == "RED_UP"
+    assert body["symptoms"] == ["Headache", "Blurred vision"]
+    stored = _stored_reading(reading.id)
+    assert stored.systolic_blood_pressure == 170
+    assert stored.diastolic_blood_pressure == 115
+    assert stored.heart_rate == 90
+    assert stored.symptoms == "Headache,Blurred vision"
+    assert stored.is_flagged_for_follow_up is True
+    assert stored.traffic_light_status == "RED_UP"
+    assert stored.last_edited > 1000
+    assert stored.patient_id == patient.id
+    assert stored.date_taken == 1594514397
+    assert stored.user_id == 2
+
+
+def test_edit_reading_keeps_referral(
+    patient_factory, reading_factory, referral_factory, api_put
+):
+    patient = patient_factory.create()
+    referral = referral_factory.create(patient_id=patient.id)
+    reading = reading_factory.create(
+        patient_id=patient.id,
+        referral_id=referral.id,
+        systolic_blood_pressure=170,
+        diastolic_blood_pressure=115,
+    )
+
+    response = api_put(
+        endpoint=f"/api/readings/{reading.id}",
+        json=_edit_body(systolicBloodPressure=110, diastolicBloodPressure=80),
+    )
+
+    assert response.status_code == 200
+    stored = _stored_reading(reading.id)
+    assert stored.traffic_light_status == "GREEN"
+    assert stored.referral_id == referral.id
+    assert crud.read(ReferralOrm, id=referral.id) is not None
+
+
+def test_edit_reading_adds_changes_and_removes_urine_test(
+    patient_factory, reading_factory, api_put
+):
+    patient = patient_factory.create()
+    reading = reading_factory.create(patient_id=patient.id)
+    endpoint = f"/api/readings/{reading.id}"
+
+    response = api_put(endpoint=endpoint, json=_edit_body(urineTests=URINE_TEST))
+    assert response.status_code == 200
+    urine_test = response.json()["urineTests"]
+    assert {field: urine_test[field] for field in URINE_TEST} == URINE_TEST
+    urine_test_id = _stored_reading(reading.id).urine_tests.id
+
+    changed = {**URINE_TEST, "glucose": "+"}
+    response = api_put(endpoint=endpoint, json=_edit_body(urineTests=changed))
+    assert response.status_code == 200
+    stored = _stored_reading(reading.id)
+    assert stored.urine_tests.id == urine_test_id
+    assert stored.urine_tests.glucose == "+"
+
+    response = api_put(endpoint=endpoint, json=_edit_body(urineTests=None))
+    assert response.status_code == 200
+    assert "urineTests" not in response.json()
+    assert _stored_reading(reading.id).urine_tests is None
+
+
+def test_edit_reading_clears_symptoms(patient_factory, reading_factory, api_put):
+    patient = patient_factory.create()
+    reading = reading_factory.create(patient_id=patient.id, symptoms="Headache")
+
+    response = api_put(
+        endpoint=f"/api/readings/{reading.id}", json=_edit_body(symptoms=[])
+    )
+
+    assert response.status_code == 200
+    assert response.json()["symptoms"] == []
+    assert _stored_reading(reading.id).symptoms == ""
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        _edit_body(dateTaken=1),
+        _edit_body(patientId="another-patient"),
+        _edit_body(referral={"healthFacilityName": "H0000"}),
+        _edit_body(systolicBloodPressure=None),
+        {"diastolicBloodPressure": 115, "heartRate": 90},
+    ],
+    ids=["date-taken", "patient", "referral", "null-bp", "missing-bp"],
+)
+def test_invalid_reading_edit_changes_nothing(
+    patient_factory, reading_factory, api_put, body
+):
+    patient = patient_factory.create()
+    reading = reading_factory.create(patient_id=patient.id)
+    before = _stored_reading(reading.id)
+    original = (
+        before.systolic_blood_pressure,
+        before.date_taken,
+        before.patient_id,
+        before.last_edited,
+    )
+
+    response = api_put(endpoint=f"/api/readings/{reading.id}", json=body)
+
+    assert response.status_code == 422
+    after = _stored_reading(reading.id)
+    assert (
+        after.systolic_blood_pressure,
+        after.date_taken,
+        after.patient_id,
+        after.last_edited,
+    ) == original
+
+
+def test_edit_unknown_reading_returns_404(api_put):
+    response = api_put(endpoint="/api/readings/no-such-reading", json=_edit_body())
+
+    assert response.status_code == 404

@@ -12,11 +12,23 @@ from api.authorization import (
 )
 from common import user_utils
 from common.api_utils import ReadingIdPath
+from common.commonUtil import get_current_time
 from data import orm_serializer
-from models import HealthFacilityOrm, PatientOrm, ReadingOrm, ReferralOrm
+from models import (
+    HealthFacilityOrm,
+    PatientOrm,
+    ReadingOrm,
+    ReferralOrm,
+    UrineTestOrm,
+)
 from service import assoc, invariant
 from service.patient_authorization import ReferralAction
-from validation.readings import CreateReadingWithUrineTestRequest, ReadingResponse
+from validation.readings import (
+    CreateReadingWithUrineTestRequest,
+    ReadingResponse,
+    ReadingWithUrineTestResponse,
+    UpdateReadingRequest,
+)
 
 # /api/readings
 api_readings = APIBlueprint(
@@ -90,3 +102,26 @@ def get_reading(path: ReadingIdPath):
     """Get Reading"""
     reading = load_authorized_patient_resource(ReadingOrm, path.reading_id)
     return orm_serializer.marshal(reading)
+
+
+# /api/readings/<string:reading_id> [PUT]
+@api_readings.put("/<string:reading_id>", responses={200: ReadingWithUrineTestResponse})
+def update_reading(path: ReadingIdPath, body: UpdateReadingRequest):
+    """Update Reading"""
+    reading = load_authorized_patient_resource(ReadingOrm, path.reading_id)
+    reading.systolic_blood_pressure = body.systolic_blood_pressure
+    reading.diastolic_blood_pressure = body.diastolic_blood_pressure
+    reading.heart_rate = body.heart_rate
+    reading.is_flagged_for_follow_up = body.is_flagged_for_follow_up
+    reading.symptoms = ",".join(body.symptoms)
+    if body.urine_tests is None:
+        reading.urine_tests = None
+    elif reading.urine_tests is None:
+        reading.urine_tests = UrineTestOrm(**body.urine_tests.model_dump())
+    else:
+        for field, value in body.urine_tests.model_dump().items():
+            setattr(reading.urine_tests, field, value)
+    reading.last_edited = get_current_time()
+    invariant.resolve_reading_invariants(reading)
+    crud.db_session.refresh(reading)
+    return orm_serializer.marshal(reading, False), 200
