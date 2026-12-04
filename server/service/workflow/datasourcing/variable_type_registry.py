@@ -94,6 +94,16 @@ _ASSESSMENT_FIELDS = {
     "diagnosis": T.STRING,
 }
 
+_MEDICAL_RECORD_FIELDS = {
+    "medical_history": T.STRING,
+    "date_created": T.DATE,
+}
+
+_DRUG_RECORD_FIELDS = {
+    "drug_history": T.STRING,
+    "date_created": T.DATE,
+}
+
 # all_wf: marshaled workflow_instance (shallow).
 _ALL_WF_FIELDS: dict[str, WorkflowVariableTypeEnum] = {
     "start_date": T.DATE,
@@ -148,6 +158,12 @@ def _infer_from_field_path(
 
     if namespace == "assessments":
         return _ASSESSMENT_FIELDS.get(field_path[-1])
+
+    if namespace == "medical_records":
+        return _MEDICAL_RECORD_FIELDS.get(field_path[-1])
+
+    if namespace == "drug_records":
+        return _DRUG_RECORD_FIELDS.get(field_path[-1])
 
     if namespace in ("forms"):
         # Phase 4 placeholders; extend when resolvers return stable shapes.

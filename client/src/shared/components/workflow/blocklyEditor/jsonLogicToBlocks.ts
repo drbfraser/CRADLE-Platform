@@ -9,6 +9,8 @@ import {
   PREGNANCY_COLLECTION_TAG_MAP,
   REFERRAL_COLLECTION_TAG_MAP,
   ASSESSMENT_COLLECTION_TAG_MAP,
+  MEDICAL_RECORD_COLLECTION_TAG_MAP,
+  DRUG_RECORD_COLLECTION_TAG_MAP,
 } from './blocks';
 import { getNextTopBlockPosition } from './blocklyWorkspaceUtils';
 import { resolveVariableBlockType } from './variableGrouping';
@@ -357,6 +359,66 @@ function createBlockFromRule(
 
       block.setFieldValue(field, 'FIELD');
       block.setFieldValue(assessment, 'ASSESSMENT');
+
+      return block;
+    }
+
+    const MedicalRecordCollectionMatch = tag.match(
+      /^medical_records\[-(\d+)\]\.(.+)$/
+    );
+
+    if (MedicalRecordCollectionMatch) {
+      const [, record] = MedicalRecordCollectionMatch;
+
+      const field = Object.entries(MEDICAL_RECORD_COLLECTION_TAG_MAP).find(
+        ([, backendTag]) =>
+          backendTag.replace(
+            'medical_records[latest]',
+            `medical_records[-${record}]`
+          ) === tag
+      )?.[0];
+
+      if (!field) {
+        return null;
+      }
+
+      const block = workspace.newBlock('medical_record_collection');
+
+      block.initSvg();
+      block.render();
+
+      block.setFieldValue(field, 'FIELD');
+      block.setFieldValue(record, 'RECORD');
+
+      return block;
+    }
+
+    const DrugRecordCollectionMatch = tag.match(
+      /^drug_records\[-(\d+)\]\.(.+)$/
+    );
+
+    if (DrugRecordCollectionMatch) {
+      const [, record] = DrugRecordCollectionMatch;
+
+      const field = Object.entries(DRUG_RECORD_COLLECTION_TAG_MAP).find(
+        ([, backendTag]) =>
+          backendTag.replace(
+            'drug_records[latest]',
+            `drug_records[-${record}]`
+          ) === tag
+      )?.[0];
+
+      if (!field) {
+        return null;
+      }
+
+      const block = workspace.newBlock('drug_record_collection');
+
+      block.initSvg();
+      block.render();
+
+      block.setFieldValue(field, 'FIELD');
+      block.setFieldValue(record, 'RECORD');
 
       return block;
     }

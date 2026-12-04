@@ -105,11 +105,23 @@ export const ASSESSMENT_COLLECTION_TAG_MAP: Record<string, string> = {
   diagnosis: 'assessments[latest].diagnosis',
 };
 
+export const MEDICAL_RECORD_COLLECTION_TAG_MAP: Record<string, string> = {
+  medical_history: 'medical_records[latest].medical_history',
+  date_created: 'medical_records[latest].date_created',
+};
+
+export const DRUG_RECORD_COLLECTION_TAG_MAP: Record<string, string> = {
+  drug_history: 'drug_records[latest].drug_history',
+  date_created: 'drug_records[latest].date_created',
+};
+
 const COLLECTION_TAG_MAPS: Record<string, Record<string, string>> = {
   vital_collection: VITAL_COLLECTION_TAG_MAP,
   pregnancy_collection: PREGNANCY_COLLECTION_TAG_MAP,
   referral_collection: REFERRAL_COLLECTION_TAG_MAP,
   assessment_collection: ASSESSMENT_COLLECTION_TAG_MAP,
+  medical_record_collection: MEDICAL_RECORD_COLLECTION_TAG_MAP,
+  drug_record_collection: DRUG_RECORD_COLLECTION_TAG_MAP,
 };
 
 function variableDisplayName(v: WorkflowVariable): string {
@@ -814,6 +826,83 @@ export function registerBlocks(variables: WorkflowVariable[]): void {
         .appendField(new Blockly.FieldNumber(1, 1, null, 1), 'ASSESSMENT');
 
       applyAssessmentCollectionType(this, 'follow_up_needed');
+    },
+  };
+
+  const MEDICAL_RECORD_COLLECTION_TYPES: Record<string, string> = {
+    medical_history: 'String',
+    date_created: 'Date',
+  };
+
+  function applyMedicalRecordCollectionType(
+    block: Blockly.Block,
+    field: string
+  ) {
+    const outputType = MEDICAL_RECORD_COLLECTION_TYPES[field] ?? 'String';
+
+    block.setOutput(true, outputType);
+    block.setOutputShape(outputType === 'Date' ? DATE_OUTPUT_SHAPE : null);
+    block.setColour(TYPE_COLOURS[outputType]);
+  }
+
+  Blockly.Blocks['medical_record_collection'] = {
+    init: function (this: Blockly.Block) {
+      this.appendDummyInput()
+        .appendField('Medical Record')
+        .appendField(
+          new Blockly.FieldDropdown(
+            [
+              ['Medical History', 'medical_history'],
+              ['Date Created', 'date_created'],
+            ],
+            (value: string) => {
+              applyMedicalRecordCollectionType(this, value);
+              return value;
+            }
+          ),
+          'FIELD'
+        )
+        .appendField('Record #')
+        .appendField(new Blockly.FieldNumber(1, 1, null, 1), 'RECORD');
+
+      applyMedicalRecordCollectionType(this, 'medical_history');
+    },
+  };
+
+  const DRUG_RECORD_COLLECTION_TYPES: Record<string, string> = {
+    drug_history: 'String',
+    date_created: 'Date',
+  };
+
+  function applyDrugRecordCollectionType(block: Blockly.Block, field: string) {
+    const outputType = DRUG_RECORD_COLLECTION_TYPES[field] ?? 'String';
+
+    block.setOutput(true, outputType);
+    block.setOutputShape(outputType === 'Date' ? DATE_OUTPUT_SHAPE : null);
+    block.setColour(TYPE_COLOURS[outputType]);
+  }
+
+  Blockly.Blocks['drug_record_collection'] = {
+    init: function (this: Blockly.Block) {
+      this.appendDummyInput()
+        .appendField('Drug Record')
+        .appendField(
+          new Blockly.FieldDropdown(
+            [
+              ['Drug History', 'drug_history'],
+              ['Date Created', 'date_created'],
+            ],
+            (value: string) => {
+              applyDrugRecordCollectionType(this, value);
+              return value;
+            }
+          ),
+          'FIELD'
+        )
+        .appendField('Record #')
+        .appendField(new Blockly.FieldNumber(1, 1, null, 1), 'RECORD');
+
+      applyDrugRecordCollectionType(this, 'drug_history');
     },
   };
 
