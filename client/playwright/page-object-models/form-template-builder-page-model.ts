@@ -203,7 +203,7 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
     await this.page.getByRole('option', { name: language }).click();
   }
 
-  async addLanguage(language: string) {
+  async addSecondLanguage(language: string) {
     await this.languageInput.click();
     await this.page
       .getByRole('dialog')
@@ -211,7 +211,7 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
       .check();
   }
 
-  async addCategoryWithTranslations(names: Record<string, string>) {
+  async addBilingualCategory(names: Record<string, string>) {
     await this.addCategoryButton.click();
     for (const [language, name] of Object.entries(names)) {
       await this.page
@@ -221,7 +221,7 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
     await this.saveCategoryButton.click();
   }
 
-  async addTextFieldWithTranslations(
+  async addBilingualTextField(
     texts: Record<string, string>,
     questionId: string
   ) {

@@ -22,7 +22,7 @@ test.describe('Form template builder', () => {
     );
 
     //Add second language 'English', fill in title for second language
-    await formTemplateBuilderPage.addLanguage('English');
+    await formTemplateBuilderPage.addSecondLanguage('English');
     await formTemplateBuilderPage.closeLanguageDialogButton.click();
     await formTemplateBuilderPage.selectViewLanguageOption('English');
     await formTemplateBuilderPage.titleInput.fill(
@@ -33,11 +33,11 @@ test.describe('Form template builder', () => {
     );
 
     //Add category, text field for both languages
-    await formTemplateBuilderPage.addCategoryWithTranslations({
+    await formTemplateBuilderPage.addBilingualCategory({
       Polish: 'Informacje Osobiste',
       English: 'Personal Information',
     });
-    await formTemplateBuilderPage.addTextFieldWithTranslations(
+    await formTemplateBuilderPage.addBilingualTextField(
       { Polish: 'Pełne Imię I Nazwisko', English: 'Full Name' },
       'full_name'
     );
@@ -89,22 +89,22 @@ for (const { locale, expectedLanguage } of [
         },
       });
       expect(createResponse.ok()).toBeTruthy();
-        const templateId = (await createResponse.json()).id as string;
+      const templateId = (await createResponse.json()).id as string;
 
-        try {
-      await customFormPage.goto();
-      // Set default language from the browser locale
-      await customFormPage.selectTemplate(templateName);
-      // Check set default to both languages
-      await expect(customFormPage.languageCombobox).toHaveValue(
-        expectedLanguage
-      );
-      await customFormPage.fetchForm();
-        } finally {
-          await api.put(`/api/forms/v2/templates/${templateId}`, {
-            params: { archived: true },
-          });
-        }
+      try {
+        await customFormPage.goto();
+        // Set default language from the browser locale
+        await customFormPage.selectTemplate(templateName);
+        // Check set default to both languages
+        await expect(customFormPage.languageCombobox).toHaveValue(
+          expectedLanguage
+        );
+        await customFormPage.fetchForm();
+      } finally {
+        await api.put(`/api/forms/v2/templates/${templateId}`, {
+          params: { archived: true },
+        });
+      }
     });
   });
 }
