@@ -18,6 +18,14 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
     return this.page.getByRole('button', { name: 'Add Category' });
   }
 
+  get languageInput(): Locator {
+    return this.page.getByRole('textbox', { name: 'Language' });
+  }
+
+  get closeLanguageDialogButton(): Locator {
+    return this.page.getByRole('button', { name: 'Close' });
+  }
+
   get englishCategoryNameInput(): Locator {
     return this.page.getByRole('textbox', { name: 'English Category Name' });
   }
@@ -83,11 +91,15 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
   }
 
   get editFieldIcon(): Locator {
-    return this.page.locator('div:nth-child(6) > div:nth-child(2) > .MuiButtonBase-root')
+    return this.page.locator(
+      'div:nth-child(6) > div:nth-child(2) > .MuiButtonBase-root'
+    );
   }
 
   get requiredSwitch(): Locator {
-    return this.page.getByRole('checkbox', { name: 'Required Make this field' });
+    return this.page.getByRole('checkbox', {
+      name: 'Required Make this field',
+    });
   }
 
   async fillFormMetadata(title: string, version: string) {
@@ -173,7 +185,11 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
     await this.fillFieldDetails(fieldText, questionId);
   }
 
-  async addTextFieldWithRequired(fieldText: string, questionId: string, required: boolean) {
+  async addTextFieldWithRequired(
+    fieldText: string,
+    questionId: string,
+    required: boolean
+  ) {
     await this.addFieldButton.click();
     await this.textFieldTypeButton.check();
     if (required) {
@@ -182,9 +198,41 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
     await this.fillFieldDetails(fieldText, questionId);
   }
 
-  async addCategory(categoryName: string) {
+  async selectViewLanguageOption(language: string) {
+    await this.page.getByRole('combobox', { name: 'View Language' }).click();
+    await this.page.getByRole('option', { name: language }).click();
+  }
+
+  async addLanguage(language: string) {
+    await this.languageInput.click();
+    await this.page
+      .getByRole('dialog')
+      .getByRole('checkbox', { name: language })
+      .check();
+  }
+
+  async addCategoryWithTranslations(names: Record<string, string>) {
     await this.addCategoryButton.click();
-    await this.englishCategoryNameInput.fill(categoryName);
+    for (const [language, name] of Object.entries(names)) {
+      await this.page
+        .getByRole('textbox', { name: `${language} Category Name` })
+        .fill(name);
+    }
     await this.saveCategoryButton.click();
+  }
+
+  async addTextFieldWithTranslations(
+    texts: Record<string, string>,
+    questionId: string
+  ) {
+    await this.addFieldButton.click();
+    await this.textFieldTypeButton.check();
+    for (const [language, text] of Object.entries(texts)) {
+      await this.page
+        .getByRole('textbox', { name: `${language} Field Text` })
+        .fill(text);
+    }
+    await this.questionIdInput.fill(questionId);
+    await this.saveFieldDetailsButton.click();
   }
 }

@@ -14,6 +14,10 @@ export class CustomFormPageModel extends PageObjectModel {
     return this.page.getByRole('combobox', { name: 'Form' });
   }
 
+  get languageCombobox(): Locator {
+    return this.page.getByRole('combobox', { name: 'Language' });
+  }
+
   get fetchFormButton(): Locator {
     return this.page.getByRole('button', { name: 'Fetch Form' });
   }
