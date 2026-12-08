@@ -26,3 +26,16 @@ export const useSubmitCustomForm = () => {
     },
   });
 };
+
+/**
+ * Returns any submission error of code 422 (answer-validation errors)
+ * for toast to pop up to users. Other types of errors are ignored
+ * to not show users internal errors.
+ */
+export const getSubmitErrorMessage = (error: unknown): string | undefined => {
+  const { status, message } = (error ?? {}) as {
+    status?: number;
+    message?: string;
+  };
+  return status === 422 ? message : undefined;
+};

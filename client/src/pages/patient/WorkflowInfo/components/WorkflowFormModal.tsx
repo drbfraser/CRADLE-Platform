@@ -13,7 +13,10 @@ import { red } from '@mui/material/colors';
 import { CustomizedForm } from 'src/pages/customizedForm/components/CustomizedForm';
 import { FormRenderStateEnum } from 'src/shared/enums';
 import { CForm } from 'src/shared/types/form/formTypes';
-import { useSubmitCustomForm } from 'src/pages/customizedForm/mutations';
+import { 
+  useSubmitCustomForm,
+  getSubmitErrorMessage,
+} from 'src/pages/customizedForm/mutations';
 import { PostBody } from 'src/pages/customizedForm/handlers';
 import { updateInstanceStepById } from 'src/shared/api';
 import APIErrorToast from 'src/shared/components/apiErrorToast/APIErrorToast';
@@ -82,6 +85,7 @@ export default function WorkflowFormModal({
       <APIErrorToast
         open={submitCustomForm.isError}
         onClose={() => submitCustomForm.reset()}
+        errorMessage={getSubmitErrorMessage(submitCustomForm.error)}
       />
 
       <Modal open={formModalState.open}>
