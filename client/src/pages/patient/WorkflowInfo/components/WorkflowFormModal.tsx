@@ -13,7 +13,7 @@ import { red } from '@mui/material/colors';
 import { CustomizedForm } from 'src/pages/customizedForm/components/CustomizedForm';
 import { FormRenderStateEnum } from 'src/shared/enums';
 import { CForm } from 'src/shared/types/form/formTypes';
-import { 
+import {
   useSubmitCustomForm,
   getSubmitErrorMessage,
 } from 'src/pages/customizedForm/mutations';
