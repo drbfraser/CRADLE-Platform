@@ -459,3 +459,49 @@ class TestFormTemplateComplexScenarios:
 
         assert len(template.classification.name.model_dump()) == 3
         assert len(template.questions[0].question_text.model_dump()) == 3
+
+
+def _upload(*questions):
+    return {
+        "classification": CLASSIFICATION,
+        "version": VERSION,
+        "questions": list(questions),
+    }
+
+
+class TestValidationRulesOnUpload:
+    def test_valid_age_rule_is_accepted(self):
+        age = {**number_question, "validation_rules": [AGE_RULE]}
+        template = FormTemplateUploadRequest(**_upload(age, date_question))
+        assert template.questions[0].validation_rules[0].type == "AGE_MATCHES_DATE"
+
+    def test_reference_to_unknown_question_is_rejected(self):
+        rule = {**AGE_RULE, "other_user_question_id": "missing"}
+        age = {**number_question, "validation_rules": [rule]}
+        with pytest.raises(ValidationError, match="unknown question"):
+            FormTemplateUploadRequest(**_upload(age, date_question))
+
+    def test_self_reference_is_rejected(self):
+        rule = {**AGE_RULE, "other_user_question_id": "patient_age"}
+        age = {**number_question, "validation_rules": [rule]}
+        with pytest.raises(ValidationError, match="its own question"):
+            FormTemplateUploadRequest(**_upload(age, date_question))
+
+    def test_wrong_question_types_are_rejected(self):
+        rule = {**AGE_RULE, "other_user_question_id": "patient_age"}
+        dob = {**date_question, "validation_rules": [rule]}
+        with pytest.raises(ValidationError, match="must be on a number question"):
+            FormTemplateUploadRequest(**_upload(number_question, dob))
+
+    def test_unknown_rule_type_is_rejected(self):
+        age = {
+            **number_question,
+            "validation_rules": [{**AGE_RULE, "type": "NOT_A_RULE"}],
+        }
+        with pytest.raises(ValidationError):
+            FormTemplateUploadRequest(**_upload(age, date_question))
+
+    def test_negative_tolerance_is_rejected(self):
+        age = {**number_question, "validation_rules": [{**AGE_RULE, "tolerance": -1}]}
+        with pytest.raises(ValidationError):
+            FormTemplateUploadRequest(**_upload(age, date_question))

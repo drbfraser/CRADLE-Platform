@@ -229,11 +229,11 @@ class FormTemplateUploadRequest(FormTemplate):
 
                 if rule.type == ValidationRuleTypeEnum.AGE_MATCHES_DATE:
                     if q.question_type not in (
-                        QuestionTypeEnum.INTEGER,
-                        QuestionTypeEnum.DECIMAL,
+                        QuestionTypeEnum.INTEGER.value,
+                        QuestionTypeEnum.DECIMAL.value,
                     ) or other.question_type not in (
-                        QuestionTypeEnum.DATE,
-                        QuestionTypeEnum.DATETIME,
+                        QuestionTypeEnum.DATE.value,
+                        QuestionTypeEnum.DATETIME.value,
                     ):
                         raise ValueError(
                             "AGE_MATCHES_DATE must be on a number question and "

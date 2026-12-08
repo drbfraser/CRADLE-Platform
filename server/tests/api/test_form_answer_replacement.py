@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -28,6 +29,8 @@ def form_context(monkeypatch):
             question_type=QuestionTypeEnum.STRING,
             string_max_length=100,
             visible_condition="[]",
+            user_question_id=None,
+            validation_rules="[]",
         )
         for question_id in ("required", "optional", "new")
     ]
@@ -208,6 +211,8 @@ def test_unchanged_historical_date_does_not_block_other_edits(
         question_type=question_type,
         allow_past_dates=False,
         allow_future_dates=None,
+        user_question_id=None,
+        validation_rules="[]",
     )
     form.answers[1].answer = json.dumps({"date": date})
     body = replacement(
@@ -359,3 +364,52 @@ def test_replacement_accepts_camel_case_contract():
     )
     assert body.expected_revision == 1
     assert body.answers[0].question_id == "q"
+
+
+def test_patch_checks_age_against_stored_date_of_birth(form_context):
+    form, template, session = form_context
+    utc = timezone.utc
+    form.date_submitted = int(datetime(2026, 6, 15, tzinfo=utc).timestamp())
+    dob = int(datetime(2000, 1, 1, tzinfo=utc).timestamp())
+    template.questions = [
+        make_question(
+            "age",
+            QuestionTypeEnum.INTEGER,
+            user_question_id="patient_age",
+            validation_rules=[
+                {
+                    "type": "AGE_MATCHES_DATE",
+                    "other_user_question_id": "patient_dob",
+                    "tolerance": 0,
+                }
+            ],
+        ),
+        make_question("dob", QuestionTypeEnum.DATE, user_question_id="patient_dob"),
+    ]
+    form.answers = [
+        FormAnswerOrmV2(
+            id="age-answer",
+            question_id="age",
+            answer=json.dumps({"number": 26, "comment": None}),
+        ),
+        FormAnswerOrmV2(
+            id="dob-answer",
+            question_id="dob",
+            answer=json.dumps({"date": str(dob), "comment": None}),
+        ),
+    ]
+    locked_query = session.query.return_value.filter_by.return_value
+    locked_query.populate_existing.return_value.with_for_update.return_value.all.return_value = list(
+        form.answers
+    )
+
+    with pytest.raises(HTTPException) as error:
+        forms_v2.update_form(
+            FormIdPath(form_submission_id=form.id),
+            UpdateFormRequestBody(
+                answers=[{"id": "age-answer", "answer": {"number": 20}}]
+            ),
+        )
+
+    assert error.value.code == 422
+    session.commit.assert_not_called()
