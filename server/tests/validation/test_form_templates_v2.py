@@ -2,7 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from enums import QRelationalEnum, QuestionTypeEnum
-from validation.formsV2_models import FormTemplate
+from validation.formsV2_models import FormTemplate, FormTemplateUploadRequest
 
 CLASSIFICATION = {
     "id": "class-123",
@@ -12,6 +12,11 @@ CLASSIFICATION = {
 VERSION = 1
 ID = "template-asdsd-sdsw1231"
 DATE_CREATED = 1551447833
+AGE_RULE = {
+    "type": "AGE_MATCHES_DATE",
+    "other_user_question_id": "patient_dob",
+    "tolerance": 0,
+}
 
 root_question = {
     "id": "root_question_id",

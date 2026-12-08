@@ -81,6 +81,12 @@ export interface TQuestion {
   stringMaxLines?: OrNull<number>;
   units?: OrNull<string>;
   visibleCondition: QCondition[] | [];
+  validationRules?: {
+    type: 'AGE_MATCHES_DATE';
+    otherUserQuestionId: string;
+    tolerance?: number;
+    message?: string | null;
+  }[];
   mcOptions?: McOption[] | [];
 }
 

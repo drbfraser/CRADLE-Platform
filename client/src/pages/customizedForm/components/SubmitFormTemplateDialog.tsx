@@ -54,6 +54,7 @@ export function buildFormTemplatePayload(
       stringMaxLength: q.stringMaxLength,
       stringMaxLines: q.stringMaxLines,
       visibleCondition: q.visibleCondition || [],
+      validationRules: q.validationRules || [],
       questionText: q.questionText || {},
       mcOptions: q.mcOptions || [],
       isBlank: true,

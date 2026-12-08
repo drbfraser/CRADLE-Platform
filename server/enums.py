@@ -116,3 +116,7 @@ class WorkflowInstanceDataFieldTypeEnum(StrEnum):
     STRING = "string"
     DATE = "date"
     BOOLEAN = "boolean"
+
+
+class ValidationRuleTypeEnum(StrEnum):
+    AGE_MATCHES_DATE = "AGE_MATCHES_DATE"

@@ -176,6 +176,7 @@ class FormQuestionTemplateOrmV2(db.Model):
     category_index = db.Column(db.Integer, nullable=True)
     required = db.Column(db.Boolean, nullable=False, default=False)
     visible_condition = db.Column(db.Text, nullable=False, default="[]")
+    validation_rules = db.Column(db.Text, nullable=True, default="[]")
     units = db.Column(db.Text, nullable=True)
 
     num_min = db.Column(db.Float, nullable=True)
