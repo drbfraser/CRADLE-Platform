@@ -17,7 +17,7 @@ import {
   TransferQAnswerToPostBody,
 } from '../handlers';
 import { initialState, validationSchema } from '../state';
-import { useSubmitCustomForm } from '../mutations';
+import { useSubmitCustomForm, getSubmitErrorMessage } from '../mutations';
 import { TQuestion } from 'src/shared/types/form/formTemplateTypes';
 
 const BUTTON_SX: SxProps = {
@@ -129,6 +129,7 @@ export const CustomizedForm = ({
       <APIErrorToast
         open={submitCustomForm.isError}
         onClose={() => submitCustomForm.reset()}
+        errorMessage={getSubmitErrorMessage(submitCustomForm.error)}
       />
 
       <Formik

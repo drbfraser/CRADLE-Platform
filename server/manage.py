@@ -1006,6 +1006,16 @@ def create_form_template_v2():
         num_max=150,
         units="years",
         category_index=category1.order,
+        validation_rules=json.dumps(
+            [
+                {
+                    "type": "AGE_MATCHES_DATE",
+                    "other_user_question_id": "patient_dob",
+                    "tolerance": 0,
+                    "message": "Age does not match date of birth",
+                }
+            ]
+        ),
     )
     db.session.add(question2)
 
@@ -1307,6 +1317,7 @@ def create_form_template_v2_version2():
             has_comment_attached=old_q.has_comment_attached,
             category_index=category_question.order,  # under "Patient Information"
             visible_condition=old_q.visible_condition,
+            validation_rules=old_q.validation_rules,
             units=old_q.units,
             num_min=old_q.num_min,
             num_max=old_q.num_max,

@@ -9,14 +9,18 @@ import { CustomizedForm } from './CustomizedForm';
 const mutate = vi.fn();
 const navigate = vi.fn();
 
-vi.mock('../mutations', () => ({
-  useSubmitCustomForm: () => ({
-    mutate,
-    isPending: false,
-    isError: false,
-    reset: vi.fn(),
-  }),
-}));
+vi.mock('../mutations', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../mutations')>();
+  return {
+    ...actual,
+    useSubmitCustomForm: () => ({
+      mutate,
+      isPending: false,
+      isError: false,
+      reset: vi.fn(),
+    }),
+  };
+});
 
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-router-dom')>();

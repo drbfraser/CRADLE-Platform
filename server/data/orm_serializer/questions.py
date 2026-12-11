@@ -103,6 +103,11 @@ def __marshal_form_question_template_v2(q: FormQuestionTemplateOrmV2) -> dict:
         d["visible_condition"] = json.loads(visible_condition)
     else:
         d["visible_condition"] = []
+    validation_rules = d.get("validation_rules")
+    if validation_rules:
+        d["validation_rules"] = json.loads(validation_rules)
+    else:
+        d["validation_rules"] = []
 
     mc_options = d.get("mc_options")
     if mc_options is not None and mc_options != "":
@@ -235,6 +240,12 @@ def __unmarshal_form_question_template_v2(d: dict) -> FormQuestionTemplateOrmV2:
     if visible_condition is not None:
         if isinstance(visible_condition, (list, dict)):
             d["visible_condition"] = json.dumps(visible_condition)
+
+    # Convert "validation_rules" from json dict to string
+    validation_rules = d.get("validation_rules")
+    if validation_rules is not None:
+        if isinstance(validation_rules, list):
+            d["validation_rules"] = json.dumps(validation_rules)
 
     # Convert "mc_options" from json list to string
     mc_options = d.get("mc_options")

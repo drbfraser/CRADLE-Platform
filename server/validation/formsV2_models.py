@@ -4,7 +4,7 @@ from pydantic import Field, RootModel, model_validator
 from typing_extensions import Self
 
 from common.commonUtil import get_current_time
-from enums import QRelationalEnum, QuestionTypeEnum
+from enums import QRelationalEnum, QuestionTypeEnum, ValidationRuleTypeEnum
 from validation import CradleBaseModel
 from validation.shared_models import LangVersion, MultiLangText  # noqa: F401
 
@@ -105,6 +105,25 @@ class VisibleCondition(CradleBaseModel, use_enum_values=True):
     relation: QRelationalEnum
 
 
+class ValidationRule(CradleBaseModel, use_enum_values=True):
+    """
+    A constraint to check the validity between two questions' answers.
+
+    Valid example (age and DoB):
+        {
+            "type": "AGE_MATCHES_DATE",
+            "other_user_question_id": "patient_dob",
+            "tolerance": 0,
+            "message": "Age does not match date of birth"
+        }
+    """
+
+    type: ValidationRuleTypeEnum
+    other_user_question_id: str
+    tolerance: int = Field(default=0, ge=0)
+    message: Optional[str] = None
+
+
 class MCOption(CradleBaseModel):
     string_id: Optional[str] = None
     translations: MultiLangText
@@ -129,6 +148,7 @@ class FormTemplateQuestion(CradleBaseModel):
     allow_past_dates: Optional[bool] = None
 
     visible_condition: Optional[list[VisibleCondition]] = []
+    validation_rules: Optional[list[ValidationRule]] = []
 
     string_max_length: Optional[int] = None
     string_max_lines: Optional[int] = None
@@ -188,6 +208,38 @@ class FormTemplateUploadRequest(FormTemplate):
     id: Optional[str] = None
     version: Optional[int] = 1
     questions: list[FormTemplateUploadQuestion]
+
+    @model_validator(mode="after")
+    def validate_question_rules(self) -> Self:
+        by_user_id = {
+            q.user_question_id: q for q in self.questions if q.user_question_id
+        }
+        for q in self.questions:
+            for rule in q.validation_rules or []:
+                other = by_user_id.get(rule.other_user_question_id)
+                if other is None:
+                    raise ValueError(
+                        f"Validation rule references unknown question "
+                        f"'{rule.other_user_question_id}'."
+                    )
+                if other is q:
+                    raise ValueError(
+                        "A validation rule cannot reference its own question."
+                    )
+
+                if rule.type == ValidationRuleTypeEnum.AGE_MATCHES_DATE:
+                    if q.question_type not in (
+                        QuestionTypeEnum.INTEGER.value,
+                        QuestionTypeEnum.DECIMAL.value,
+                    ) or other.question_type not in (
+                        QuestionTypeEnum.DATE.value,
+                        QuestionTypeEnum.DATETIME.value,
+                    ):
+                        raise ValueError(
+                            "AGE_MATCHES_DATE must be on a number question and "
+                            "reference a date question."
+                        )
+        return self
 
 
 class NumberAnswer(AnswerTypeNumber):

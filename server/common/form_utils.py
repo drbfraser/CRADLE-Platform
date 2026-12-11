@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Literal, NamedTuple, Optional
 
 import data.db_operations as crud
@@ -791,7 +792,15 @@ def validate_replacement_answers(
         changed_answers.append(
             FormAnswerBase(question_id=form_answer.question_id, answer=answer)
         )
-    return validate_form_answers(changed_answers, form.form_template_id)
+    validation = validate_form_answers(changed_answers, form.form_template_id)
+    if not validation.ok:
+        return validation
+
+    return validate_question_rules(
+        form.form_template_id,
+        {a.question_id: a.answer.model_dump() for a in answers},
+        reference_time=form.date_submitted,
+    )
 
 
 def check_name_conflict(
@@ -1015,3 +1024,74 @@ def fetch_form_or_404(form_id: str) -> FormSubmissionOrmV2:
         commonUtil.abort_not_found(FORM_NOT_FOUND_MSG.format(form_id))
 
     return form
+
+
+def _whole_years_between(start_ts: int, end_ts: int) -> int:
+    """Completed years between two Unix timestamps"""
+    start = datetime.fromtimestamp(start_ts, tz=timezone.utc).date()
+    end = datetime.fromtimestamp(end_ts, tz=timezone.utc).date()
+    years = end.year - start.year
+
+    # round year down
+    if (end.month, end.day) < (start.month, start.day):
+        years -= 1
+    return years
+
+
+def validate_question_rules(
+    form_template_id: str,
+    answers_by_question_id: dict[str, dict],
+    reference_time: int,
+) -> ValidationResult:
+    """
+    Check cross-question validation rules against a complete answer set.
+
+    `answers_by_question_id` maps question id -> answer dict
+    (e.g. {"number": 20} or {"date": "1700000000"}).
+    `reference_time` is the "as of" time for age rules: now for a new
+    submission, the original submission time for edits.
+
+    Rules whose answers are missing are skipped; `required` handles absence.
+    """
+    form_template = crud.read(FormTemplateOrmV2, id=form_template_id)
+    questions = form_template.questions
+    by_user_id = {q.user_question_id: q for q in questions if q.user_question_id}
+
+    for question in questions:
+        rules = json.loads(question.validation_rules or "[]")
+        own_answer = answers_by_question_id.get(question.id)
+        if not rules or own_answer is None:
+            continue
+
+        for rule in rules:
+            other_question = by_user_id.get(rule["other_user_question_id"])
+            if other_question is None:
+                continue  # rejected at upload; guard against old data
+            other_answer = answers_by_question_id.get(other_question.id)
+            if other_answer is None:
+                continue
+
+            match rule["type"]:
+                case "AGE_MATCHES_DATE":
+                    age = own_answer.get("number")
+                    dob = other_answer.get("date")
+                    if age is None or dob is None:
+                        continue
+                    expected = _whole_years_between(int(dob), reference_time)
+                    if abs(age - expected) > rule.get("tolerance", 0):
+                        return ValidationResult(
+                            False,
+                            rule.get("message")
+                            or f"Age {int(age)} does not match date of birth "
+                            f"(expected {expected}).",
+                            code=422,
+                        )
+                case _:
+                    # unknown type means code and data are out of sync
+                    return ValidationResult(
+                        False,
+                        f"Unsupported validation rule '{rule['type']}'.",
+                        code=422,
+                    )
+
+    return ValidationResult(True, "Validation rules passed", code=None)

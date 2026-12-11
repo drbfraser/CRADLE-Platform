@@ -85,6 +85,14 @@ def submit_form(body: CreateFormSubmissionRequest):
     if not validation.ok:
         return abort(validation.code, description=validation.msg)
 
+    validation = form_utils.validate_question_rules(
+        submission.form_template_id,
+        {a.question_id: a.answer.model_dump() for a in submission.answers},
+        reference_time=get_current_time(),
+    )
+    if not validation.ok:
+        return abort(validation.code, description=validation.msg)
+
     form_data = submission.model_dump()
     form_utils.assign_form_ids_v2(form_data)
     form = orm_serializer.unmarshal(FormSubmissionOrmV2, form_data)
@@ -157,6 +165,18 @@ def update_form(path: FormIdPath, body: UpdateFormRequestBody):
         answers_to_validate, form.form_template_id
     )
 
+    if not validation.ok:
+        return abort(validation.code, description=validation.msg)
+
+    merged_answers = {a.question_id: json.loads(a.answer) for a in form.answers}
+    merged_answers.update(
+        {a.question_id: a.answer.model_dump() for a in answers_to_validate}
+    )
+    validation = form_utils.validate_question_rules(
+        form.form_template_id,
+        merged_answers,
+        reference_time=form.date_submitted,
+    )
     if not validation.ok:
         return abort(validation.code, description=validation.msg)
 

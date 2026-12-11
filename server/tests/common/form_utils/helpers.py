@@ -25,6 +25,8 @@ def make_question(
     allow_future_dates: bool | None = True,
     order: int = 0,
     visible_condition: list[dict] | None = None,
+    user_question_id: str | None = None,
+    validation_rules: list[dict] | None = None,
 ) -> SimpleNamespace:
     question = SimpleNamespace()
     question.id = question_id
@@ -38,6 +40,8 @@ def make_question(
     question.allow_future_dates = allow_future_dates
     question.order = order
     question.visible_condition = json.dumps(visible_condition or [])
+    question.user_question_id = user_question_id
+    question.validation_rules = json.dumps(validation_rules or [])
     return question
 
 
