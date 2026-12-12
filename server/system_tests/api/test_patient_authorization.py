@@ -219,8 +219,24 @@ def test_unassociated_vht_cannot_read_clinical_record(
             {"not_attend_reason": "Unauthorized change"},
         ),
         (AssessmentOrm, ASSESSMENT_ID, f"/api/assessments/{ASSESSMENT_ID}", "update"),
+        (
+            ReadingOrm,
+            READING_ID,
+            f"/api/readings/{READING_ID}",
+            {
+                "systolic_blood_pressure": 170,
+                "diastolic_blood_pressure": 115,
+                "heart_rate": 90,
+            },
+        ),
     ],
-    ids=["assess-referral", "cancel-referral", "not-attend-referral", "assessment"],
+    ids=[
+        "assess-referral",
+        "cancel-referral",
+        "not-attend-referral",
+        "assessment",
+        "reading",
+    ],
 )
 def test_unassociated_vht_cannot_change_clinical_record(
     clinical_records, api_put, model, record_id, endpoint, body

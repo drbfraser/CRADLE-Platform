@@ -63,6 +63,17 @@ class CreateReadingWithUrineTestRequest(CreateReadingRequest):
     urine_tests: Optional[UrineTestModel] = None
 
 
+class UpdateReadingRequest(CradleBaseModel):
+    systolic_blood_pressure: int
+    diastolic_blood_pressure: int
+    heart_rate: int
+    is_flagged_for_follow_up: bool = False
+    symptoms: list[str] = []
+    urine_tests: Optional[UrineTestModel] = None
+
+    model_config = dict(extra="forbid")
+
+
 class ReadingWithUrineTestResponse(ReadingResponse):
     urine_tests: Optional[UrineTestModel] = None
 
