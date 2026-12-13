@@ -59,6 +59,14 @@ export const appRoutes: Array<AppRoute> = [
     to: `/readings/new/:patientId`,
   },
   {
+    component: ReadingFormPage,
+    exactPath: true,
+    id: makeUniqueId(),
+    inNavigation: false,
+    private: true,
+    to: `/readings/edit/:patientId/:readingId`,
+  },
+  {
     component: NewWorkflowInstancePage,
     exactPath: true,
     id: makeUniqueId(),
