@@ -299,6 +299,116 @@ export default function NextStepSelector({
       );
     }
 
+    if (
+      variable.startsWith('medical_records[latest].') ||
+      variable.startsWith('medical_records[-1].')
+    ) {
+      return (
+        <>
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+              fontWeight: 700,
+            }}>
+            ⚠ No Medical Records Found
+          </Typography>
+
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+            }}>
+            This condition requires at least one medical record, but no medical
+            records are available for this patient.
+          </Typography>
+        </>
+      );
+    }
+
+    const medicalRecordMatch = variable.match(/^medical_records\[-(\d+)\]\./);
+
+    if (medicalRecordMatch) {
+      const recordNumber = Number(medicalRecordMatch[1]);
+
+      return (
+        <>
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+              fontWeight: 700,
+            }}>
+            ⚠ Additional Medical Records Required
+          </Typography>
+
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+            }}>
+            This condition requires {recordNumber} medical records, but the
+            requested medical record is not available for this patient.
+          </Typography>
+        </>
+      );
+    }
+
+    if (
+      variable.startsWith('drug_records[latest].') ||
+      variable.startsWith('drug_records[-1].')
+    ) {
+      return (
+        <>
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+              fontWeight: 700,
+            }}>
+            ⚠ No Drug Records Found
+          </Typography>
+
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+            }}>
+            This condition requires at least one drug record, but no drug
+            records are available for this patient.
+          </Typography>
+        </>
+      );
+    }
+
+    const drugRecordMatch = variable.match(/^drug_records\[-(\d+)\]\./);
+
+    if (drugRecordMatch) {
+      const recordNumber = Number(drugRecordMatch[1]);
+
+      return (
+        <>
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+              fontWeight: 700,
+            }}>
+            ⚠ Additional Drug Records Required
+          </Typography>
+
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'warning.main',
+            }}>
+            This condition requires {recordNumber} drug records, but the
+            requested drug record is not available for this patient.
+          </Typography>
+        </>
+      );
+    }
+
     return null;
   };
 

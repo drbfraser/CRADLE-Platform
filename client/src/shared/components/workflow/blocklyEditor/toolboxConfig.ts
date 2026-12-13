@@ -86,6 +86,28 @@ export function buildToolboxConfig(variables: WorkflowVariable[]) {
               },
             ],
           },
+          {
+            kind: 'category',
+            name: 'Medical Collection',
+            colour: '20',
+            contents: [
+              {
+                kind: 'block',
+                type: 'medical_record_collection',
+              },
+            ],
+          },
+          {
+            kind: 'category',
+            name: 'Drug Collection',
+            colour: '20',
+            contents: [
+              {
+                kind: 'block',
+                type: 'drug_record_collection',
+              },
+            ],
+          },
         ],
       },
       {

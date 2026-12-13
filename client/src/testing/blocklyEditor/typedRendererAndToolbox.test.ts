@@ -39,6 +39,8 @@ describe('buildToolboxConfig', () => {
       'Pregnancy Collection',
       'Referral Collection',
       'Assessment Collection',
+      'Medical Collection',
+      'Drug Collection',
     ]);
     expect(variables?.[0]?.contents?.[0]?.type).toBe('app_variable_patient');
     expect(variables?.[1]?.contents?.[0]?.type).toBe('app_variable_forms');

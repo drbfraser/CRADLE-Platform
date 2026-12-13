@@ -5,6 +5,8 @@ import {
   PREGNANCY_COLLECTION_TAG_MAP,
   REFERRAL_COLLECTION_TAG_MAP,
   ASSESSMENT_COLLECTION_TAG_MAP,
+  MEDICAL_RECORD_COLLECTION_TAG_MAP,
+  DRUG_RECORD_COLLECTION_TAG_MAP,
 } from './blocks';
 
 export const jsonLogicGenerator = new Blockly.Generator('JSON_LOGIC');
@@ -171,6 +173,40 @@ jsonLogicGenerator.forBlock['assessment_collection'] = function (block) {
   const assessmentPrefix = `assessments[-${assessment}]`;
 
   const variable = baseTag.replace('assessments[latest]', assessmentPrefix);
+
+  return [JSON.stringify({ var: variable }), 0];
+};
+
+jsonLogicGenerator.forBlock['medical_record_collection'] = function (block) {
+  const field = block.getFieldValue('FIELD');
+  const record = Number(block.getFieldValue('RECORD'));
+
+  const baseTag = MEDICAL_RECORD_COLLECTION_TAG_MAP[field];
+
+  if (!baseTag) {
+    return ['null', 0];
+  }
+
+  const recordPrefix = `medical_records[-${record}]`;
+
+  const variable = baseTag.replace('medical_records[latest]', recordPrefix);
+
+  return [JSON.stringify({ var: variable }), 0];
+};
+
+jsonLogicGenerator.forBlock['drug_record_collection'] = function (block) {
+  const field = block.getFieldValue('FIELD');
+  const record = Number(block.getFieldValue('RECORD'));
+
+  const baseTag = DRUG_RECORD_COLLECTION_TAG_MAP[field];
+
+  if (!baseTag) {
+    return ['null', 0];
+  }
+
+  const recordPrefix = `drug_records[-${record}]`;
+
+  const variable = baseTag.replace('drug_records[latest]', recordPrefix);
 
   return [JSON.stringify({ var: variable }), 0];
 };

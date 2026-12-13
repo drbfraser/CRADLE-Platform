@@ -626,6 +626,95 @@ describe('Blockly workspace rules', () => {
     );
   });
 
+  it('loads and re-exports medical record collection date rules', () => {
+    const rule = JSON.stringify({
+      '>': [
+        { var: 'medical_records[-2].date_created' },
+        { date: '2020-10-10' },
+      ],
+    });
+
+    loadJsonLogicToWorkspace(workspace, rule, TEST_VARIABLES);
+
+    const root = getConditionRootBlocks(workspace)[0]!;
+
+    expect(root.type).toBe('generic_comparison');
+    expect(root.getFieldValue('OP')).toBe('>');
+
+    const left = root.getInputTargetBlock('LEFT');
+
+    expect(left?.type).toBe('medical_record_collection');
+    expect(left?.getFieldValue('FIELD')).toBe('date_created');
+    expect(left?.getFieldValue('RECORD')).toBe(2);
+
+    expect(JSON.parse(workspaceToJsonLogic(workspace)!)).toEqual(
+      JSON.parse(rule)
+    );
+  });
+
+  it('loads and re-exports medical record collection string rules', () => {
+    const rule = JSON.stringify({
+      '==': [{ var: 'medical_records[-3].medical_history' }, 'Diabetes'],
+    });
+
+    loadJsonLogicToWorkspace(workspace, rule, TEST_VARIABLES);
+
+    const root = getConditionRootBlocks(workspace)[0]!;
+
+    const left = root.getInputTargetBlock('LEFT');
+
+    expect(left?.type).toBe('medical_record_collection');
+    expect(left?.getFieldValue('FIELD')).toBe('medical_history');
+    expect(left?.getFieldValue('RECORD')).toBe(3);
+
+    expect(JSON.parse(workspaceToJsonLogic(workspace)!)).toEqual(
+      JSON.parse(rule)
+    );
+  });
+
+  it('loads and re-exports drug record collection date rules', () => {
+    const rule = JSON.stringify({
+      '>': [{ var: 'drug_records[-2].date_created' }, { date: '2020-10-10' }],
+    });
+
+    loadJsonLogicToWorkspace(workspace, rule, TEST_VARIABLES);
+
+    const root = getConditionRootBlocks(workspace)[0]!;
+
+    expect(root.type).toBe('generic_comparison');
+    expect(root.getFieldValue('OP')).toBe('>');
+
+    const left = root.getInputTargetBlock('LEFT');
+
+    expect(left?.type).toBe('drug_record_collection');
+    expect(left?.getFieldValue('FIELD')).toBe('date_created');
+    expect(left?.getFieldValue('RECORD')).toBe(2);
+
+    expect(JSON.parse(workspaceToJsonLogic(workspace)!)).toEqual(
+      JSON.parse(rule)
+    );
+  });
+
+  it('loads and re-exports drug record collection string rules', () => {
+    const rule = JSON.stringify({
+      '==': [{ var: 'drug_records[-3].drug_history' }, 'Aspirin'],
+    });
+
+    loadJsonLogicToWorkspace(workspace, rule, TEST_VARIABLES);
+
+    const root = getConditionRootBlocks(workspace)[0]!;
+
+    const left = root.getInputTargetBlock('LEFT');
+
+    expect(left?.type).toBe('drug_record_collection');
+    expect(left?.getFieldValue('FIELD')).toBe('drug_history');
+    expect(left?.getFieldValue('RECORD')).toBe(3);
+
+    expect(JSON.parse(workspaceToJsonLogic(workspace)!)).toEqual(
+      JSON.parse(rule)
+    );
+  });
+
   describe('variable-length AND/OR block', () => {
     const THREE_CONDITIONS = {
       and: [
