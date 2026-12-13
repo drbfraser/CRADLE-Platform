@@ -257,3 +257,100 @@ def test_edit_unknown_reading_returns_404(api_put):
     response = api_put(endpoint="/api/readings/no-such-reading", json=_edit_body())
 
     assert response.status_code == 404
+
+
+def _sync_edit(api_post, reading, since, **overrides):
+    body = {
+        "id": reading.id,
+        "patientId": reading.patient_id,
+        "dateRetestNeeded": 1704068100,
+        **_edit_body(**overrides),
+    }
+    response = api_post(endpoint=f"/api/sync/readings?since={since}", json=[body])
+    returned = {r["id"]: r for r in decamelize(response.json()).get("readings", [])}
+    return response, returned
+
+
+def _reading_edited_at(reading_factory, patient_id, last_edited):
+    reading = reading_factory.create(patient_id=patient_id)
+    crud.db_session.query(ReadingOrm).filter_by(id=reading.id).update(
+        {"last_edited": last_edited}
+    )
+    crud.db_session.commit()
+    return reading
+
+
+def test_sync_edit_with_current_base_is_applied(
+    patient_factory, reading_factory, api_post
+):
+    patient = patient_factory.create()
+    reading = _reading_edited_at(reading_factory, patient.id, 1000)
+
+    response, returned = _sync_edit(
+        api_post, reading, since=2000, base=1000, urineTests=URINE_TEST
+    )
+
+    assert response.status_code == 200
+    stored = _stored_reading(reading.id)
+    assert stored.systolic_blood_pressure == 170
+    assert stored.symptoms == "Headache,Blurred vision"
+    assert stored.traffic_light_status == "RED_UP"
+    assert stored.urine_tests.protein == "+++"
+    assert stored.date_retest_needed == 1704068100
+    assert stored.last_edited > 2000
+    assert returned[reading.id]["traffic_light_status"] == "RED_UP"
+
+
+def test_sync_edit_with_stale_base_is_ignored(
+    patient_factory, reading_factory, api_post
+):
+    patient = patient_factory.create()
+    reading = _reading_edited_at(reading_factory, patient.id, 1000)
+
+    response, returned = _sync_edit(api_post, reading, since=5000, base=900)
+
+    assert response.status_code == 200
+    stored = _stored_reading(reading.id)
+    assert stored.systolic_blood_pressure == 110
+    assert stored.traffic_light_status == "GREEN"
+    assert stored.last_edited == 1000
+    assert returned[reading.id]["systolic_blood_pressure"] == 110
+
+
+def test_sync_edit_cannot_move_reading_to_another_patient(
+    patient_factory, reading_factory, api_post
+):
+    patient = patient_factory.create()
+    other_patient = patient_factory.create()
+    reading = _reading_edited_at(reading_factory, patient.id, 1000)
+    body = {
+        "id": reading.id,
+        "patientId": other_patient.id,
+        "base": 1000,
+        **_edit_body(),
+    }
+
+    response = api_post(endpoint="/api/sync/readings?since=0", json=[body])
+
+    assert response.status_code == 207
+    stored = _stored_reading(reading.id)
+    assert stored.patient_id == patient.id
+    assert stored.systolic_blood_pressure == 110
+
+
+def test_sync_new_reading_keeps_urine_test(patient_factory, api_post):
+    patient = patient_factory.create()
+    body = {
+        "id": "sync-reading-with-urine-test",
+        "patientId": patient.id,
+        **_edit_body(urineTests=URINE_TEST),
+    }
+    try:
+        response = api_post(endpoint="/api/sync/readings?since=0", json=[body])
+
+        assert response.status_code == 200
+        stored = _stored_reading(body["id"])
+        assert stored.urine_tests is not None
+        assert stored.urine_tests.leukocytes == "+"
+    finally:
+        crud.delete_by(ReadingOrm, id=body["id"])

@@ -34,6 +34,7 @@ from service.patient_authorization import (
     can_perform_referral_action,
 )
 from service.patient_number import PatientNumberAssigner
+from service.reading_edit import apply_reading_edit
 from service.workflow.workflow_service import (
     WorkflowService,
     _resolve_workflow_template_text,
@@ -42,7 +43,7 @@ from service.workflow.workflow_sync import save_workflow_sync
 from validation import CradleBaseModel
 from validation.assessments import AssessmentResponse
 from validation.patients import PatientWithHistory, SyncPatientRequest
-from validation.readings import CreateReadingRequest, ReadingResponse
+from validation.readings import ReadingResponse, SyncReadingRequest
 from validation.referrals import CreateReferralRequest, ReferralResponse
 from validation.workflow_api_models import SyncWorkflowInstanceRequest
 from validation.workflow_models import WorkflowInstanceModel, WorkflowTemplateModel
@@ -70,7 +71,7 @@ class SyncPatientsBody(RootModel[list[SyncPatientRequest]]):
     model_config = dict(openapi_extra={"description": "List of Patient objects."})  # type: ignore[reportAssignmentType]
 
 
-class SyncReadingsBody(RootModel[list[CreateReadingRequest]]):
+class SyncReadingsBody(RootModel[list[SyncReadingRequest]]):
     model_config = dict(openapi_extra={"description": "List of Reading objects."})  # type: ignore[reportAssignmentType]
 
 
@@ -362,6 +363,7 @@ def sync_readings(query: LastSyncQueryParam, body: SyncReadingsBody):
     current_user = user_utils.get_current_user_from_jwt()
     can_sync_patient = _patient_sync_checker(current_user)
     errors: list[dict[str, str]] = []
+    stale_readings: list[ReadingOrm] = []
     mobile_readings = body.root
     for mobile_reading in mobile_readings:
         if not can_sync_patient(mobile_reading.patient_id):
@@ -373,7 +375,7 @@ def sync_readings(query: LastSyncQueryParam, body: SyncReadingsBody):
             )
             continue
 
-        mobile_reading_dict = mobile_reading.model_dump()
+        mobile_reading_dict = mobile_reading.model_dump(exclude={"base"})
         server_reading = crud.read(ReadingOrm, id=mobile_reading.id)
         if server_reading is not None:
             if server_reading.patient_id != mobile_reading.patient_id:
@@ -384,11 +386,22 @@ def sync_readings(query: LastSyncQueryParam, body: SyncReadingsBody):
                     }
                 )
                 continue
-            crud.update(
-                ReadingOrm,
-                {"date_retest_needed": mobile_reading_dict.get("date_retest_needed")},
-                id=mobile_reading.id,
-            )
+            if mobile_reading.base is None:
+                crud.update(
+                    ReadingOrm,
+                    {
+                        "date_retest_needed": mobile_reading_dict.get(
+                            "date_retest_needed"
+                        )
+                    },
+                    id=mobile_reading.id,
+                )
+            elif mobile_reading.base == server_reading.last_edited:
+                server_reading.date_retest_needed = mobile_reading.date_retest_needed
+                apply_reading_edit(server_reading, mobile_reading)
+            else:
+                # Edited on the server since the device downloaded it; the server wins.
+                stale_readings.append(server_reading)
         else:
             mobile_reading_dict["user_id"] = current_user["id"]
             reading = orm_serializer.unmarshal(ReadingOrm, mobile_reading_dict)
@@ -400,6 +413,13 @@ def sync_readings(query: LastSyncQueryParam, body: SyncReadingsBody):
     new_readings = view.reading_view(
         cast("dict[Any, Any]", current_user), last_sync, scope_query=scope_patient_query
     )
+    # So devices with a rejected edit always get the server copy back.
+    returned_ids = {reading.id for reading, _ in new_readings}
+    new_readings = list(new_readings) + [
+        (reading, reading.urine_tests)
+        for reading in stale_readings
+        if reading.id not in returned_ids
+    ]
 
     response = {
         "readings": [serialize.serialize_reading(r) for r in new_readings],

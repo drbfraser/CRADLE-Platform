@@ -15,11 +15,11 @@ export type Reading = {
   assessment: OrNull<Assessment>;
   gpsLocationOfReading: OrNull<string>;
   heartRate: number;
-  isFlaggedForFollowup: OrNull<boolean>;
+  isFlaggedForFollowUp: OrNull<boolean>;
   manuallyChangeOcrResults: OrNull<number>;
   patient: string;
   patientId: string;
-  readingId: string;
+  id: string;
   referral: OrNull<Referral>;
   retestOfPreviousReadingIds: OrNull<string>;
   symptoms?: Array<string>;

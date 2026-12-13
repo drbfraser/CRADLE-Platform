@@ -19,12 +19,15 @@ import usePatient from 'src/shared/hooks/patient';
 import { VitalSigns } from './vitalSigns';
 import { vitalSignsValidationSchema } from './vitalSigns/validation';
 import { Symptoms } from './symptoms';
+import { getReadingAsync } from 'src/shared/api';
 import { ReadingState, getReadingState } from './state';
+import { getReadingStateFromReading } from './editState';
 import { Confirmation } from './confirmation';
-import { useAddReadingMutation } from './mutations';
+import { useAddReadingMutation, useUpdateReadingMutation } from './mutations';
 
 type RouteParams = {
   patientId: string;
+  readingId?: string;
 };
 
 const pages = [
@@ -50,17 +53,36 @@ export const ReadingFormPage = () => {
   const isBigScreen = useMediaQuery(theme.breakpoints.up('lg'));
 
   const navigate = useNavigate();
-  const { patientId } = useParams() as RouteParams;
+  const { patientId, readingId } = useParams() as RouteParams;
+  const isEditing = readingId !== undefined;
   const { patient } = usePatient(patientId);
 
-  const readingQuery = useQuery({
+  const newReadingQuery = useQuery({
     queryKey: ['patientReading', patientId],
     queryFn: () => getReadingState(patientId),
+    enabled: !isEditing,
   });
+  const savedReadingQuery = useQuery({
+    queryKey: ['reading', readingId],
+    queryFn: () => getReadingAsync(readingId!),
+    enabled: isEditing,
+    gcTime: 0,
+  });
+  const readingQuery = isEditing ? savedReadingQuery : newReadingQuery;
+  const initialValues = isEditing
+    ? savedReadingQuery.data &&
+      getReadingStateFromReading(savedReadingQuery.data)
+    : newReadingQuery.data;
+
   const addReading = useAddReadingMutation(
     patientId,
-    readingQuery.data?.drugHistory
+    newReadingQuery.data?.drugHistory
   );
+  const updateReading = useUpdateReadingMutation(
+    readingId ?? '',
+    Boolean(savedReadingQuery.data?.isFlaggedForFollowUp)
+  );
+  const saveReading = isEditing ? updateReading : addReading;
 
   const [pageNum, setPageNum] = useState(0);
   const PageComponent = pages[pageNum].component;
@@ -71,7 +93,7 @@ export const ReadingFormPage = () => {
     helpers: FormikHelpers<ReadingState>
   ) => {
     if (isFinalPage) {
-      addReading.mutate(values, {
+      saveReading.mutate(values, {
         onSuccess: () => {
           helpers.setSubmitting(false);
           navigate(`/patients/${patientId}`);
@@ -97,11 +119,14 @@ export const ReadingFormPage = () => {
         maxWidth: '1250px',
       }}>
       {readingQuery.isError && <APIErrorToast />}
-      {addReading.isError && (
-        <APIErrorToast onClose={() => addReading.reset()} />
+      {saveReading.isError && (
+        <APIErrorToast onClose={() => saveReading.reset()} />
       )}
 
-      <PatientHeader title="New Reading" patient={patient} />
+      <PatientHeader
+        title={isEditing ? 'Edit Reading' : 'New Reading'}
+        patient={patient}
+      />
 
       <Stepper
         activeStep={pageNum}
@@ -113,11 +138,11 @@ export const ReadingFormPage = () => {
         ))}
       </Stepper>
 
-      {readingQuery.isPending || readingQuery.isError ? (
+      {!initialValues ? (
         <LinearProgress />
       ) : (
         <Formik
-          initialValues={readingQuery.data}
+          initialValues={initialValues}
           onSubmit={handleNextStep}
           validationSchema={pages[pageNum].validationSchema}>
           {(formikProps: FormikProps<ReadingState>) => (
@@ -127,14 +152,14 @@ export const ReadingFormPage = () => {
               <Box sx={{ marginTop: '2rem' }}>
                 <SecondaryButton
                   onClick={() => setPageNum(pageNum - 1)}
-                  disabled={pageNum === 0 || addReading.isPending}>
+                  disabled={pageNum === 0 || saveReading.isPending}>
                   Back
                 </SecondaryButton>
                 <PrimaryButton
                   sx={{ float: 'right' }}
                   type="submit"
-                  disabled={addReading.isPending}>
-                  {isFinalPage ? 'Create' : 'Next'}
+                  disabled={saveReading.isPending}>
+                  {isFinalPage ? (isEditing ? 'Save' : 'Create') : 'Next'}
                 </PrimaryButton>
               </Box>
             </Form>

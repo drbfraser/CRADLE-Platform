@@ -74,6 +74,11 @@ class UpdateReadingRequest(CradleBaseModel):
     model_config = dict(extra="forbid")
 
 
+class SyncReadingRequest(CreateReadingWithUrineTestRequest):
+    # The server's last_edited the device last downloaded; set when editing a reading.
+    base: Optional[int] = None
+
+
 class ReadingWithUrineTestResponse(ReadingResponse):
     urine_tests: Optional[UrineTestModel] = None
 
