@@ -13,7 +13,9 @@ test.describe('Required question for form templates', () => {
     title: string
   ) {
     await builder.fillFormMetadata(title, String(Date.now() % 100000));
-    await builder.addCategory('Category');
+    await builder.addCategoryButton.click();
+    await builder.englishCategoryNameInput.fill('Category');
+    await builder.saveCategoryButton.click();
     await builder.addTextField('Any dietary restrictions?', 'dietary');
   }
 
