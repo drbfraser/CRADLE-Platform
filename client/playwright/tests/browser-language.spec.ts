@@ -33,20 +33,17 @@ test.describe('Form template builder', () => {
     );
 
     //Add category, text field for both languages
-    await formTemplateBuilderPage.addBilingualCategory({
+    await formTemplateBuilderPage.addCategory({
       Polish: 'Informacje Osobiste',
       English: 'Personal Information',
     });
-    await formTemplateBuilderPage.addBilingualTextField(
+    await formTemplateBuilderPage.addTextField(
       { Polish: 'Pełne Imię I Nazwisko', English: 'Full Name' },
       'full_name'
     );
 
-    //Submit template
-    await formTemplateBuilderPage.submitButton.click();
-    await formTemplateBuilderPage.confirmSubmitButton.click();
-
-    //Check template exists and archive template
+    //Submit template and confirm its existence, then archive it
+    await formTemplateBuilderPage.submitFormAndConfirm();
     await formTemplatesPage.expectFormTemplateToBeListed(formTemplateTitle);
     await formTemplatesPage.archiveFormTemplateByName(formTemplateTitle);
     await expect(

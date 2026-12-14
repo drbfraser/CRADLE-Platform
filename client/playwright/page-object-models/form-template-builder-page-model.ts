@@ -107,7 +107,7 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
     await this.versionInput.fill(version);
   }
 
-  async submitForm() {
+  async submitFormAndConfirm() {
     await this.submitButton.click();
     await this.confirmSubmitButton.click();
     await this.page.waitForURL('**/admin/form-templates');
@@ -128,6 +128,22 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
         .getByRole('textbox', { name: `English Option ${index + 1}` })
         .fill(option);
     }
+  }
+
+  //multiple languages supported
+  async addCategory(names: string | Record<string, string>) {
+    await this.addCategoryButton.click();
+
+    const categoryNames =
+      typeof names === 'string' ? { English: names } : names;
+
+    for (const [language, name] of Object.entries(categoryNames)) {
+      await this.page
+        .getByRole('textbox', { name: `${language} Category Name` })
+        .fill(name);
+    }
+
+    await this.saveCategoryButton.click();
   }
 
   async addNumberField(
@@ -151,10 +167,30 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
     await this.fillFieldDetails(fieldText, questionId);
   }
 
-  async addTextField(fieldText: string, questionId: string) {
+  //multiple languages, required switch supported
+  async addTextField(
+    texts: string | Record<string, string>,
+    questionId: string,
+    required: boolean = false
+  ) {
     await this.addFieldButton.click();
     await this.textFieldTypeButton.check();
-    await this.fillFieldDetails(fieldText, questionId);
+
+    if (required) {
+      await this.requiredSwitch.check();
+    }
+
+    const fieldTexts = typeof texts === 'string' ? { English: texts } : texts;
+
+    for (const [language, text] of Object.entries(fieldTexts)) {
+      await this.page
+        .getByRole('textbox', { name: `${language} Field Text` })
+        .fill(text);
+    }
+
+    await this.questionIdInput.fill(questionId);
+
+    await this.saveFieldDetailsButton.click();
   }
 
   async addMultipleChoiceField(
@@ -185,19 +221,6 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
     await this.fillFieldDetails(fieldText, questionId);
   }
 
-  async addTextFieldWithRequired(
-    fieldText: string,
-    questionId: string,
-    required: boolean
-  ) {
-    await this.addFieldButton.click();
-    await this.textFieldTypeButton.check();
-    if (required) {
-      await this.requiredSwitch.check();
-    }
-    await this.fillFieldDetails(fieldText, questionId);
-  }
-
   async selectViewLanguageOption(language: string) {
     await this.page.getByRole('combobox', { name: 'View Language' }).click();
     await this.page.getByRole('option', { name: language }).click();
@@ -209,30 +232,5 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
       .getByRole('dialog')
       .getByRole('checkbox', { name: language })
       .check();
-  }
-
-  async addBilingualCategory(names: Record<string, string>) {
-    await this.addCategoryButton.click();
-    for (const [language, name] of Object.entries(names)) {
-      await this.page
-        .getByRole('textbox', { name: `${language} Category Name` })
-        .fill(name);
-    }
-    await this.saveCategoryButton.click();
-  }
-
-  async addBilingualTextField(
-    texts: Record<string, string>,
-    questionId: string
-  ) {
-    await this.addFieldButton.click();
-    await this.textFieldTypeButton.check();
-    for (const [language, text] of Object.entries(texts)) {
-      await this.page
-        .getByRole('textbox', { name: `${language} Field Text` })
-        .fill(text);
-    }
-    await this.questionIdInput.fill(questionId);
-    await this.saveFieldDetailsButton.click();
   }
 }
