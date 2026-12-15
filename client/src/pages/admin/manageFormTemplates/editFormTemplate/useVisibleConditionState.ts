@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useEffect, useState } from 'react';
+import { Dispatch, SetStateAction, useEffect, useRef, useState } from 'react';
 import { QRelationEnum, QuestionTypeEnum } from 'src/shared/enums';
 import { QCondition, Answer } from 'src/shared/types/form/formTypes';
 import { TQuestion } from 'src/shared/types/form/formTemplateTypes';
@@ -18,6 +18,10 @@ export const useVisibleConditionState = ({
   setIsVisCondAnswered,
   setFieldChanged,
 }: UseVisibleConditionStateOptions) => {
+  // Captured once: currVisCond can change identity on every edit (the parent
+  // stores the live condition), which would re-trigger the effect below in a loop.
+  const savedVisCond = useRef(currVisCond);
+
   const [selectedQIndex, setSelectedQIndex] = useState<string>(() => {
     if (currVisCond) {
       const index = filteredQs.findIndex(
@@ -116,12 +120,13 @@ export const useVisibleConditionState = ({
         mcOptions: selectedQuestion.mcOptions || [],
         order: 0,
         answers:
-          currVisCond && currVisCond.questionIndex === selectedQuestion.order
-            ? currVisCond.answers
+          savedVisCond.current &&
+          savedVisCond.current.questionIndex === selectedQuestion.order
+            ? savedVisCond.current.answers
             : undefined,
       } as TQuestion,
     ]);
-  }, [selectedQIndex, filteredQs, currVisCond]);
+  }, [selectedQIndex, filteredQs]);
 
   const handleQuestionChange = (value: string) => {
     setFieldChanged((bool) => !bool);
