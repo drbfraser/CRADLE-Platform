@@ -102,6 +102,12 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
     });
   }
 
+  get conditionalSwitch(): Locator {
+    return this.page.getByRole('checkbox', {
+      name: 'Conditional Visibility Set',
+    });
+  }
+
   async fillFormMetadata(title: string, version: string) {
     await this.titleInput.fill(title);
     await this.versionInput.fill(version);
@@ -113,7 +119,7 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
     await this.page.waitForURL('**/admin/form-templates');
   }
 
-  private async fillFieldDetails(fieldText: string, questionId: string) {
+  async fillFieldDetails(fieldText: string, questionId: string) {
     await this.englishFieldTextInput.fill(fieldText);
     await this.questionIdInput.fill(questionId);
     await this.saveFieldDetailsButton.click();
@@ -232,5 +238,35 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
       .getByRole('dialog')
       .getByRole('checkbox', { name: language })
       .check();
+  }
+
+  getAddFieldButtonForCategory(categoryName: string): Locator {
+    return this.page
+      .getByText(categoryName, { exact: true }) 
+      .locator('xpath=..') 
+      .locator('xpath=following-sibling::*[1]') 
+      .getByRole('button', { name: 'Add Field' }); 
+  }
+
+  async addTextFieldToCategory(
+    categoryName: string,
+    fieldText: string,
+    questionId: string
+  ) {
+    await this.getAddFieldButtonForCategory(categoryName).click();
+    await this.textFieldTypeButton.check();
+    await this.fillFieldDetails(fieldText, questionId);
+  }
+
+  async addMultiSelectFieldToCategory(
+    categoryName: string,
+    fieldText: string,
+    questionId: string,
+    options: string[] = []
+  ) {
+    await this.getAddFieldButtonForCategory(categoryName).click();
+    await this.multiSelectFieldTypeButton.check();
+    await this.fillOptions(options);
+    await this.fillFieldDetails(fieldText, questionId);
   }
 }
