@@ -115,9 +115,13 @@ export const useVisibleConditionState = ({
         questionText: selectedQuestion.questionText,
         mcOptions: selectedQuestion.mcOptions || [],
         order: 0,
-      },
+        answers:
+          currVisCond && currVisCond.questionIndex === selectedQuestion.order
+            ? currVisCond.answers
+            : undefined,
+      } as TQuestion,
     ]);
-  }, [selectedQIndex, filteredQs]);
+  }, [selectedQIndex, filteredQs, currVisCond]);
 
   const handleQuestionChange = (value: string) => {
     setFieldChanged((bool) => !bool);
