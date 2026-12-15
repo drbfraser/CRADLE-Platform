@@ -8,6 +8,7 @@ import {
 import { AssignmentInd, KeyboardArrowDown } from '@mui/icons-material';
 import { Reading } from 'src/shared/types/readingTypes';
 import { TrafficLight } from 'src/shared/components/trafficLight';
+import { RedirectButton } from 'src/shared/components/Button';
 import { CardContainer } from './CardContainer';
 
 interface IReadingCardProps {
@@ -88,6 +89,10 @@ export const ReadingCard = ({ reading }: IReadingCardProps) => {
           </Accordion>
         )}
       </Box>
+
+      <RedirectButton url={`/readings/edit/${reading.patientId}/${reading.id}`}>
+        Update Reading
+      </RedirectButton>
     </CardContainer>
   );
 };
