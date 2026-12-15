@@ -17,9 +17,6 @@ test('should allow an admin to create a new form template', async ({
 
   await formTemplateBuilderPage.fillFormMetadata(formTemplateTitle, version);
 
-  // await formTemplateBuilderPage.addCategoryButton.click();
-  // await formTemplateBuilderPage.englishCategoryNameInput.fill(categoryName);
-  // await formTemplateBuilderPage.saveCategoryButton.click();
   await formTemplateBuilderPage.addCategory(categoryName);
 
   await formTemplateBuilderPage.addNumberField(
