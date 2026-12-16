@@ -13,9 +13,7 @@ test.describe('Required question for form templates', () => {
     title: string
   ) {
     await builder.fillFormMetadata(title, String(Date.now() % 100000));
-    await builder.addCategoryButton.click();
-    await builder.englishCategoryNameInput.fill('Category');
-    await builder.saveCategoryButton.click();
+    await builder.addCategory('Category');
     await builder.addTextField('Any dietary restrictions?', 'dietary');
   }
 
@@ -28,7 +26,9 @@ test.describe('Required question for form templates', () => {
 
     // Existing field: toggle on > cancel > reopen field editor → toggle should be off
     await builder.editFieldIcon.click();
-    await expect(builder.englishFieldTextInput).toHaveValue('Any dietary restrictions?');
+    await expect(builder.englishFieldTextInput).toHaveValue(
+      'Any dietary restrictions?'
+    );
     await builder.requiredSwitch.check();
     await builder.cancelFieldDetailsButton.click();
     await builder.editFieldIcon.click();
@@ -55,7 +55,9 @@ test.describe('Required question for form templates', () => {
     await createTemplateWithTextField(builder, title);
 
     await builder.editFieldIcon.click();
-    await expect(builder.englishFieldTextInput).toHaveValue('Any dietary restrictions?');
+    await expect(builder.englishFieldTextInput).toHaveValue(
+      'Any dietary restrictions?'
+    );
     await builder.requiredSwitch.check();
     await builder.saveFieldDetailsButton.click();
 
@@ -63,12 +65,14 @@ test.describe('Required question for form templates', () => {
     await expect(builder.requiredSwitch).toBeChecked();
     await builder.cancelFieldDetailsButton.click();
 
-    await builder.submitForm();
+    await builder.submitFormAndConfirm();
 
     // Reopen the saved template and verify that the required toggle is still checked
     await formTemplatesPage.editFormTemplateByName(title);
     await builder.editFieldIcon.click();
-    await expect(builder.englishFieldTextInput).toHaveValue('Any dietary restrictions?');
+    await expect(builder.englishFieldTextInput).toHaveValue(
+      'Any dietary restrictions?'
+    );
     await expect(builder.requiredSwitch).toBeChecked();
     await builder.cancelFieldDetailsButton.click();
   });
