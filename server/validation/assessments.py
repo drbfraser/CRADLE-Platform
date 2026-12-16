@@ -74,11 +74,24 @@ class AssessmentExamples:
         "treatment": treatment_01,
         "follow_up_needed": True,
     }
+    update = {
+        "diagnosis": diagnosis,
+        "medication_prescribed": medication_prescribed_01,
+        "special_investigations": special_investigations,
+        "treatment": treatment_01,
+        "follow_up_needed": True,
+        "follow_up_instructions": follow_up_instructions_01,
+    }
+    update_invalid_follow_up = {
+        "diagnosis": diagnosis,
+        "medication_prescribed": medication_prescribed_01,
+        "special_investigations": special_investigations,
+        "treatment": treatment_01,
+        "follow_up_needed": True,
+    }
 
 
 class AssessmentBase(CradleBaseModel):
-    patient_id: str
-    date_assessed: int = Field(default_factory=lambda: get_current_time())
     diagnosis: Optional[str] = None
     medication_prescribed: Optional[str] = None
     special_investigations: Optional[str] = None
@@ -101,7 +114,12 @@ class AssessmentBase(CradleBaseModel):
         return self
 
 
-class CreateAssessmentRequest(AssessmentBase):
+class AssessmentRecordBase(AssessmentBase):
+    patient_id: str
+    date_assessed: int = Field(default_factory=lambda: get_current_time())
+
+
+class CreateAssessmentRequest(AssessmentRecordBase):
     id: Optional[str] = None
 
     model_config = dict(
@@ -134,32 +152,25 @@ class CreateAssessmentRequest(AssessmentBase):
 
 
 class UpdateAssessmentRequest(AssessmentBase):
-    id: str
-
     model_config = dict(
         openapi_extra={
             "description": "Assessment Put Request Body",
             "examples": {
                 "example_01": {
                     "summary": "Valid Example",
-                    "value": AssessmentExamples.with_id_01,
+                    "value": AssessmentExamples.update,
                 },
                 "example_02": {
-                    "summary": "Invalid example: Missing `patient_id`",
-                    "description": "Missing required `patient_id` field.",
-                    "value": AssessmentExamples.missing_patient_id,
-                },
-                "example_03": {
                     "summary": "Invalid Example: Invalid `follow_up_needed`",
                     "description": "Field `follow_up_needed` is `true`, but `follow_up_instructions` field is missing.",
-                    "value": AssessmentExamples.invalid_follow_up,
+                    "value": AssessmentExamples.update_invalid_follow_up,
                 },
             },
         }
     )
 
 
-class AssessmentResponse(AssessmentBase):
+class AssessmentResponse(AssessmentRecordBase):
     id: str
     healthcare_worker_id: Optional[int] = None
 

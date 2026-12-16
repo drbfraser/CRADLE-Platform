@@ -42,14 +42,13 @@ def test_create_assessment_without_referral(
 @pytest.mark.parametrize(
     "actor_fields", [{}, {"healthcareWorkerId": 1}], ids=["omitted", "legacy-field"]
 )
-def test_assessment_update_preserves_recorded_worker(
+def test_assessment_update_changes_only_editable_fields(
     patient_factory, followup_factory, api_put, actor_fields
 ):
     patient = patient_factory.create()
     assessment = followup_factory.create(patient_id=patient.id, healthcare_worker_id=2)
+    original_date_assessed = assessment.date_assessed
     body = {
-        "id": assessment.id,
-        "patientId": patient.id,
         "diagnosis": "Updated diagnosis",
         "followUpNeeded": False,
         **actor_fields,
@@ -62,6 +61,7 @@ def test_assessment_update_preserves_recorded_worker(
     stored = crud.read(models.AssessmentOrm, id=assessment.id)
     assert stored.healthcare_worker_id == 2
     assert stored.diagnosis == "Updated diagnosis"
+    assert stored.date_assessed == original_date_assessed
 
 
 @pytest.mark.skip(
