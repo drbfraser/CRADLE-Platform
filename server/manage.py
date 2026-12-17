@@ -1293,15 +1293,22 @@ def create_form_template_v2_version2():
         question_type=QuestionTypeEnum.CATEGORY,
         question_string_id=category_string_id,
         required=False,
-        category_index=0,
+        category_index=None,
     )
     db.session.add(category_question)
 
     # Reuse questions 1-6 from v1
     v1_template = crud.read(FormTemplateOrmV2, id="ft-v2-intake-v1")
-    v1_questions = crud.read_all(
-        FormQuestionTemplateOrmV2,
-        form_template_id=v1_template.id,
+    v1_questions = sorted(
+        (
+            q
+            for q in crud.read_all(
+                FormQuestionTemplateOrmV2,
+                form_template_id=v1_template.id,
+            )
+            if q.question_type != QuestionTypeEnum.CATEGORY
+        ),
+        key=lambda q: q.order,
     )
 
     for idx, old_q in enumerate(v1_questions, start=1):  # start after category
@@ -1418,7 +1425,7 @@ def create_followup_form_template_v2():
         order=0,
         question_type=QuestionTypeEnum.CATEGORY,
         question_string_id=category_string_id,
-        category_index=0,
+        category_index=None,
     )
     db.session.add(category_question)
 
