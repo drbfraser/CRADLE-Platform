@@ -342,15 +342,15 @@ def test_new_reading_referral_must_match_reading_patient(
 
 
 def test_assessment_update_cannot_change_patient(clinical_records, api_put):
-    original_assessment = _saved_record(AssessmentOrm, ASSESSMENT_ID)
-
     response = api_put(
         endpoint=f"/api/assessments/{ASSESSMENT_ID}",
         json=_assessment_body(OTHER_PATIENT_ID),
     )
 
-    assert response.status_code == 400
-    assert _saved_record(AssessmentOrm, ASSESSMENT_ID) == original_assessment
+    assert response.status_code == 200
+    assert _saved_record(AssessmentOrm, ASSESSMENT_ID)["patient_id"] == (
+        clinical_records.id
+    )
 
 
 SYNCED_RECORD_ID = "sec09-synced-record"

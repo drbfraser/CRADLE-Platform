@@ -67,22 +67,17 @@ def get_assessment(path: AssessmentIdPath):
 @api_assessments.put("/<string:assessment_id>", responses={200: AssessmentResponse})
 def update_assessment(path: AssessmentIdPath, body: UpdateAssessmentRequest):
     """Update Assessment"""
-    assessment = load_authorized_patient_resource(AssessmentOrm, path.assessment_id)
-    if body.id != path.assessment_id:
-        return abort(400, description="Cannot change ID.")
-    if body.patient_id != assessment.patient_id:
-        return abort(400, description="Patient ID cannot be changed.")
+    load_authorized_patient_resource(AssessmentOrm, path.assessment_id)
 
-    """ 
+    """
     TODO: We should probably reconsider how we are handling updating assessments.
     Rather than overwriting the old assessment, we should probably be creating a 
     new assessment and recording in some way that this is a revision, rather than
     overwriting the old assessment entirely. 
     """
 
-    update_assessment_dict = body.model_dump()
-    crud.update(AssessmentOrm, update_assessment_dict, id=body.id)
+    crud.update(AssessmentOrm, body.model_dump(), id=path.assessment_id)
 
-    updated_assessment = crud.read(AssessmentOrm, id=body.id)
+    updated_assessment = crud.read(AssessmentOrm, id=path.assessment_id)
 
     return orm_serializer.marshal(updated_assessment), 200
