@@ -4,6 +4,7 @@ import {
   TQuestion,
 } from 'src/shared/types/form/formTemplateTypes';
 import { QuestionTypeEnum } from 'src/shared/enums';
+import { isInsideCategory } from './categoryHierarchy';
 
 type SaveCategoryParams = {
   form: FormTemplateWithQuestionsV2;
@@ -38,24 +39,7 @@ export const applyCategorySave = ({
 
       const visCondsToUpdate: TQuestion[] = [];
       form.questions.forEach((q) => {
-        if (q.categoryIndex === null) return;
-        if (q.categoryIndex === questionToUpdate.order) {
-          visCondsToUpdate.push(q);
-          return;
-        }
-        let rootCatIndex: number | null = q.categoryIndex;
-        while (
-          rootCatIndex !== null &&
-          form.questions[rootCatIndex] !== undefined &&
-          form.questions[rootCatIndex].categoryIndex !== null
-        ) {
-          if (q.categoryIndex === questionToUpdate.order) {
-            visCondsToUpdate.push(q);
-            return;
-          }
-          rootCatIndex = form.questions[rootCatIndex]?.categoryIndex ?? null;
-        }
-        if (rootCatIndex === questionToUpdate.order) {
+        if (isInsideCategory(form.questions, q, questionToUpdate.order)) {
           visCondsToUpdate.push(q);
         }
       });

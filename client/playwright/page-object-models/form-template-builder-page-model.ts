@@ -242,10 +242,10 @@ export class FormTemplateBuilderPageModel extends PageObjectModel {
 
   getAddFieldButtonForCategory(categoryName: string): Locator {
     return this.page
-      .getByText(categoryName, { exact: true }) 
-      .locator('xpath=..') 
-      .locator('xpath=following-sibling::*[1]') 
-      .getByRole('button', { name: 'Add Field' }); 
+      .getByText(categoryName, { exact: true })
+      .locator('xpath=..')
+      .locator('xpath=following-sibling::*[1]')
+      .getByRole('button', { name: 'Add Field' });
   }
 
   async addTextFieldToCategory(

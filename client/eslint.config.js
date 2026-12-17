@@ -6,7 +6,6 @@ import pluginReactHooks from 'eslint-plugin-react-hooks';
 import typescriptParser from '@typescript-eslint/parser';
 import globals from 'globals';
 
-
 export default [
   {
     ignores: [

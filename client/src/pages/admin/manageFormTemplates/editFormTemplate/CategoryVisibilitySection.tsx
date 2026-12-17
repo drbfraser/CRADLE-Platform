@@ -12,6 +12,7 @@ import { Dispatch, SetStateAction } from 'react';
 import { QCondition } from 'src/shared/types/form/formTypes';
 import { TQuestion } from 'src/shared/types/form/formTemplateTypes';
 import { QuestionTypeEnum } from 'src/shared/enums';
+import { isInsideCategory } from './categoryHierarchy';
 import EditVisibleCondition from './EditVisibleCondition';
 import * as handlers from './multiFieldComponents/handlers';
 
@@ -39,18 +40,7 @@ const isEligibleQuestion = (
   if (question?.questionType !== QuestionTypeEnum.CATEGORY) {
     return true;
   }
-  let currCatIndex = q.categoryIndex;
-  const visited = new Set<number>();
-  while (
-    currCatIndex !== null &&
-    questionsArr[currCatIndex] !== undefined &&
-    !visited.has(currCatIndex)
-  ) {
-    if (currCatIndex === question.order) return false;
-    visited.add(currCatIndex);
-    currCatIndex = questionsArr[currCatIndex].categoryIndex;
-  }
-  return true;
+  return !isInsideCategory(questionsArr, q, question.order);
 };
 
 export const CategoryVisibilitySection = ({

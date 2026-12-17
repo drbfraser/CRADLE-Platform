@@ -67,18 +67,13 @@ Cypress.Commands.add('createTestFormTemplate', (name: string) => {
     });
 });
 
-Cypress.Commands.add(
-  'selectAndFetchFormTemplate',
-  (templateName: string) => {
-    cy.contains('.MuiAutocomplete-root', 'Form').find('input').click().clear();
-    cy.contains('.MuiAutocomplete-root', 'Form')
-      .find('input')
-      .type(templateName);
-    cy.contains('[role="option"]', templateName).click();
-    cy.contains('button', 'Fetch Form').click();
-    cy.contains('Patient notes', { timeout: 15000 }).should('be.visible');
-  }
-);
+Cypress.Commands.add('selectAndFetchFormTemplate', (templateName: string) => {
+  cy.contains('.MuiAutocomplete-root', 'Form').find('input').click().clear();
+  cy.contains('.MuiAutocomplete-root', 'Form').find('input').type(templateName);
+  cy.contains('[role="option"]', templateName).click();
+  cy.contains('button', 'Fetch Form').click();
+  cy.contains('Patient notes', { timeout: 15000 }).should('be.visible');
+});
 
 declare global {
   namespace Cypress {

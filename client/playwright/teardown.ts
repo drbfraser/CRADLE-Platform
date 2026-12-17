@@ -1,4 +1,8 @@
-import { test as teardown, TEST_PATIENT_NAME, type TestPatient } from './fixtures';
+import {
+  test as teardown,
+  TEST_PATIENT_NAME,
+  type TestPatient,
+} from './fixtures';
 
 /** This will run after all other tests have finished. */
 teardown.describe('Cleanup', () => {
