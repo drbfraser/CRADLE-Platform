@@ -40,8 +40,14 @@ const isEligibleQuestion = (
     return true;
   }
   let currCatIndex = q.categoryIndex;
-  while (currCatIndex !== null && questionsArr[currCatIndex] !== undefined) {
+  const visited = new Set<number>();
+  while (
+    currCatIndex !== null &&
+    questionsArr[currCatIndex] !== undefined &&
+    !visited.has(currCatIndex)
+  ) {
     if (currCatIndex === question.order) return false;
+    visited.add(currCatIndex);
     currCatIndex = questionsArr[currCatIndex].categoryIndex;
   }
   return true;
