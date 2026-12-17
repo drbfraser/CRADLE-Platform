@@ -57,9 +57,7 @@ test.describe('editing NEET Check-in', () => {
     }
   );
 
-  test('moves a category down', async ({
-    page,
-  }) => {
+  test('moves a category down', async ({ page }) => {
     await page
       .locator('.MuiGrid-root > div:nth-child(3) > .MuiButtonBase-root')
       .first()
@@ -71,9 +69,7 @@ test.describe('editing NEET Check-in', () => {
     await expect(names.last()).toHaveText('Career Path');
   });
 
-  test('moves a category up', async ({
-    page,
-  }) => {
+  test('moves a category up', async ({ page }) => {
     await page
       .locator('div:nth-child(13) > div > .MuiButtonBase-root')
       .first()
@@ -188,8 +184,8 @@ test.describe('editing NEET Check-in', () => {
     page,
   }) => {
     await builder.versionInput.fill('5');
-    
-    //turn conditional switch off for NEET Status before deleting Career Path, 
+
+    //turn conditional switch off for NEET Status before deleting Career Path,
     //otherwise the conditional switch for NEET Status is inaccessible
     await page
       .locator(
