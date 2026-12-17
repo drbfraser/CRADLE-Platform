@@ -241,6 +241,38 @@ class FormTemplateUploadRequest(FormTemplate):
                         )
         return self
 
+    @model_validator(mode="after")
+    def validate_category_indices(self) -> Self:
+        by_order = {q.order: q for q in self.questions}
+
+        for q in self.questions:
+            if q.category_index is None:
+                continue
+            parent = by_order.get(q.category_index)
+            if parent is None:
+                raise ValueError(
+                    f"Question {q.order} has category_index {q.category_index}, "
+                    "which does not match any question."
+                )
+            if parent.question_type != QuestionTypeEnum.CATEGORY.value:
+                raise ValueError(
+                    f"Question {q.order} has category_index {q.category_index}, "
+                    "which is not a category."
+                )
+
+        for q in self.questions:
+            seen = {q.order}
+            current = q.category_index
+            while current is not None:
+                if current in seen:
+                    raise ValueError(
+                        f"The category chain for question {q.order} loops back "
+                        "on itself."
+                    )
+                seen.add(current)
+                current = by_order[current].category_index
+        return self
+
 
 class NumberAnswer(AnswerTypeNumber):
     comment: Optional[str] = None

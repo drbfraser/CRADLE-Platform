@@ -505,3 +505,41 @@ class TestValidationRulesOnUpload:
         age = {**number_question, "validation_rules": [{**AGE_RULE, "tolerance": -1}]}
         with pytest.raises(ValidationError):
             FormTemplateUploadRequest(**_upload(age, date_question))
+
+
+def _category(order, category_index=None):
+    return {
+        "question_type": QuestionTypeEnum.CATEGORY,
+        "order": order,
+        "question_text": {"English": f"Category {order}"},
+        "required": False,
+        "category_index": category_index,
+    }
+
+
+class TestCategoryIndexOnUpload:
+    def test_nested_categories_are_accepted(self):
+        question = {**number_question, "category_index": 1}
+        template = FormTemplateUploadRequest(
+            **_upload(_category(0), _category(1, 0), question)
+        )
+        assert template.questions[2].category_index == 1
+
+    def test_category_that_is_its_own_parent_is_rejected(self):
+        question = {**number_question, "category_index": 0}
+        with pytest.raises(ValidationError, match="loops back"):
+            FormTemplateUploadRequest(**_upload(_category(0, 0), question))
+
+    def test_category_loop_is_rejected(self):
+        with pytest.raises(ValidationError, match="loops back"):
+            FormTemplateUploadRequest(**_upload(_category(0, 1), _category(1, 0)))
+
+    def test_missing_parent_is_rejected(self):
+        question = {**number_question, "category_index": 9}
+        with pytest.raises(ValidationError, match="does not match any question"):
+            FormTemplateUploadRequest(**_upload(question))
+
+    def test_non_category_parent_is_rejected(self):
+        dob = {**date_question, "category_index": number_question["order"]}
+        with pytest.raises(ValidationError, match="not a category"):
+            FormTemplateUploadRequest(**_upload(number_question, dob))
