@@ -23,14 +23,7 @@
     "format:safe": "npm run prettier && npm run lint:fix",
     "format": "npm run prettier && npm run lint",
     "e2e": "playwright test",
-    "e2e:ui": "playwright test --ui",
-    "cypress": "cypress run",
-    "cypress:chrome": "cypress run --browser chrome",
-    "cypress:record": "cypress run --record",
-    "cypress:record:chrome": "cypress run --record --browser chrome",
-    "cypress:record:edge": "cypress run --record --browser edge",
-    "cypress:record:firefox": "cypress run --record --browser firefox",
-    "cypress:record:parallel": "cypress run --record --parallel"
+    "e2e:ui": "playwright test --ui"
   },
   "devDependencies": {
     "@babel/plugin-transform-private-property-in-object": "^7.21.11",
@@ -58,7 +51,6 @@
     "@vitejs/plugin-react": "^4.3.1",
     "@vitest/coverage-v8": "2.1.9",
     "@vitest/ui": "^2.1.9",
-    "cypress": "^14.0.3",
     "eslint": "^9.11.0",
     "eslint-config-prettier": "^8.5.0",
     "eslint-plugin-react": "^7.36.1",

@@ -341,13 +341,12 @@ server/
 
 ### Frontend Project Structure (/client)
 
-A modern TypeScript frontend using React, Material UI (MUI), Redux for state management, Vite for dev tooling, and Cypress/Playwright for E2E testing.
+A modern TypeScript frontend using React, Material UI (MUI), Redux for state management, Vite for dev tooling, and Playwright for E2E testing.
 
 <details><summary>Core Structure Overview</summary>
 
 ```plaintext
 client/
-├── cypress/                  # Cypress E2E tests and support files
 ├── playwright/               # Playwright test definitions and config
 ├── public/                   # Static assets (e.g., favicon, manifest)
 │
@@ -367,7 +366,6 @@ client/
 ├── .lintstagedrc.json        # Lint-staged config (pre-commit checks)
 ├── .prettierignore
 ├── .prettierrc.json
-├── cypress.config.ts         # Cypress configuration
 ├── eslint.config.js          # ESLint rules
 ├── index.html                # HTML entry file used by Vite
 ├── package.json              # Project metadata and dependencies
