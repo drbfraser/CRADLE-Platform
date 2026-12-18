@@ -16,6 +16,7 @@ from validation.formsV2_models import (
     FormClassification,
     FormClassificationList,
     FormTemplateList,
+    UpdateFormClassificationRequest,
 )
 
 # /api/forms/classifications
@@ -102,16 +103,18 @@ def get_form_classification(path: FormClassificationIdPath):
     "/<string:form_classification_id>", responses={200: FormClassification}
 )
 def edit_form_classification_name(
-    path: FormClassificationIdPath, body: FormClassification
+    path: FormClassificationIdPath, body: UpdateFormClassificationRequest
 ):
     """Edit Form Classification Name"""
     require_role(RoleEnum.ADMIN)
-    if body.id != path.form_classification_id:
-        abort(400, "Cannot change id.")
-
-    fc_orm: FormClassificationOrmV2 = crud.read(FormClassificationOrmV2, id=body.id)
+    fc_orm: FormClassificationOrmV2 = crud.read(
+        FormClassificationOrmV2, id=path.form_classification_id
+    )
     if not fc_orm:
-        abort(404, f"No Form Classification with id=({body.id}) found.")
+        abort(
+            404,
+            f"No Form Classification with id=({path.form_classification_id}) found.",
+        )
 
     name_map = {lang.lower(): text for lang, text in body.name.root.items()}
     english_name = name_map.get("english")

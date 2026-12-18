@@ -1,16 +1,14 @@
 from typing import Optional
 
 import pytest
+import requests
 from humps import decamelize
 
 import data.db_operations as crud
 from common.api_utils import WorkflowInstanceStepIdPath
 from common.print_utils import pretty_print
 from enums import WorkflowStepStatusEnum
-from models import (
-    FormSubmissionOrmV2,
-    WorkflowInstanceOrm,
-)
+from models import FormSubmissionOrmV2
 from service.workflow.workflow_service import WorkflowService
 from validation.workflow_api_models import (
     GetWorkflowInstanceStepsRequest,
@@ -344,11 +342,7 @@ def test_unassociated_vht_cannot_access_workflow_instance_step(
         ),
         "get": (api_get, "/api/workflow/instance/steps/si-1", None),
         "evaluate": (api_get, "/api/workflow/instance/steps/si-1/evaluate", None),
-        "create": (
-            api_post,
-            "/api/workflow/instance/steps/si-1",
-            {"workflow_instance_id": instance_id},
-        ),
+        "create": (api_post, "/api/workflow/instance/steps/si-1", None),
         "patch": (
             api_patch,
             "/api/workflow/instance/steps/si-1",
@@ -366,30 +360,29 @@ def test_unassociated_vht_cannot_access_workflow_instance_step(
     assert saved_instance.model_dump() == original_instance
 
 
-def test_create_workflow_instance_step_rejects_step_from_other_instance(
-    sequential_workflow_view_with_db, api_post
+def test_create_workflow_instance_step_without_body(
+    sequential_workflow_view_with_db, url, auth_header
 ):
     workflow_view = sequential_workflow_view_with_db
-    workflow_view.instance.steps[0].status = WorkflowStepStatusEnum.COMPLETED
+    completed_step = workflow_view.instance.steps[0]
+    completed_step.status = WorkflowStepStatusEnum.COMPLETED
     WorkflowService.upsert_workflow_instance(workflow_view.instance)
-    other_instance = WorkflowService.generate_workflow_instance(workflow_view.template)
-    other_instance.patient_id = workflow_view.instance.patient_id
-    WorkflowService.upsert_workflow_instance(other_instance)
-    instance_id = workflow_view.instance.id
-    original_instance = WorkflowService.get_workflow_instance(instance_id).model_dump()
 
-    try:
-        response = api_post(
-            endpoint=f"/api/workflow/instance/steps/{other_instance.steps[0].id}",
-            json={"workflow_instance_id": instance_id},
-        )
+    response = requests.post(
+        url=f"{url}/api/workflow/instance/steps/{completed_step.id}",
+        headers=auth_header,
+    )
 
-        assert response.status_code == 400
-        crud.db_session.rollback()
-        saved_instance = WorkflowService.get_workflow_instance(instance_id)
-        assert saved_instance.model_dump() == original_instance
-    finally:
-        crud.delete_workflow(m=WorkflowInstanceOrm, id=other_instance.id)
+    assert response.status_code == 201
+    new_step = WorkflowInstanceStepModel(**decamelize(response.json()))
+    assert new_step.id != completed_step.id
+    assert new_step.workflow_instance_id == workflow_view.instance.id
+    assert (
+        new_step.workflow_template_step_id == completed_step.workflow_template_step_id
+    )
+    crud.db_session.rollback()
+    saved_instance = WorkflowService.get_workflow_instance(workflow_view.instance.id)
+    assert new_step.id in [step.id for step in saved_instance.steps]
 
 
 def test_patch_workflow_instance_step_rejects_form_for_other_patient(

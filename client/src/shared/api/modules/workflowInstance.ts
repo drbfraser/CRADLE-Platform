@@ -13,7 +13,6 @@ import {
   WorkflowInstanceActionsResponse,
   WorkflowInstanceStepEvaluation,
   OverrideStepRequest,
-  CreateInstanceStepRequest,
 } from '../../types/workflow/workflowApiTypes';
 import { AxiosResponse } from 'axios';
 
@@ -248,12 +247,6 @@ export const advanceOverrideStep = async (
 // Instance Step APIs - align with backend workflow_instance_steps.py
 const INSTANCE_STEPS = '/workflow/instance/steps';
 
-// POST /workflow/instance/steps
-export const createInstanceStep = (payload: WorkflowInstanceStep) =>
-  axiosFetch
-    .post<WorkflowInstanceStep>(INSTANCE_STEPS, payload)
-    .then((r) => r.data);
-
 // GET /workflow/instance/steps (with optional filtering)
 export const getAllInstanceSteps = async (params?: {
   instance_id?: ID;
@@ -313,12 +306,10 @@ export const evaluateInstanceStep = async (
 
 // POST /api/workflow/instance/steps/<string:workflow_instance_step_id>
 export const createStepInstance = async (
-  stepId: ID,
-  payload: CreateInstanceStepRequest
+  stepId: ID
 ): Promise<WorkflowInstanceStep> => {
   const response = await axiosFetch.post<WorkflowInstanceStep>(
-    `${INSTANCE_STEPS}/${stepId}`,
-    payload
+    `${INSTANCE_STEPS}/${stepId}`
   );
   return response.data;
 };

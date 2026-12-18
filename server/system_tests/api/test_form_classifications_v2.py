@@ -106,11 +106,7 @@ def test_update_classification_requires_admin(
     form_classification_v2_resources.state["classification_ids"].append(created["id"])
     form_classification_v2_resources.state["lang_ids"].append(created["name_string_id"])
 
-    update_payload = {
-        "id": created["id"],
-        "name": fc_payload_2["name"],
-        "name_string_id": created["name_string_id"],
-    }
+    update_payload = {"name": fc_payload_2["name"]}
 
     response = api_put(
         endpoint=f"/api/forms/v2/classifications/{created['id']}",
@@ -146,11 +142,7 @@ def test_update_form_classification_v2(
 ):
     created = form_classification_v2_resources.create(fc_payload_1)
 
-    update_payload = {
-        "id": created["id"],
-        "name": fc_payload_2["name"],
-        "name_string_id": created["name_string_id"],
-    }
+    update_payload = {"name": fc_payload_2["name"]}
 
     response = api_put(
         endpoint=f"/api/forms/v2/classifications/{created['id']}",
