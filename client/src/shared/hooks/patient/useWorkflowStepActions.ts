@@ -10,7 +10,6 @@ import {
   ApplyInstanceStepActionRequest,
   WorkflowInstanceStepEvaluation,
   OverrideStepRequest,
-  CreateInstanceStepRequest,
 } from 'src/shared/types/workflow/workflowApiTypes';
 import {
   InstanceStepAction,
@@ -75,10 +74,7 @@ export function useWorkflowStepActions(
   };
 
   const handleCreateStepInstance = async (stepId: string) => {
-    const payload: CreateInstanceStepRequest = {
-      workflowInstanceId: instanceDetails!.id,
-    };
-    return await createStepInstance(stepId, payload);
+    return await createStepInstance(stepId);
   };
 
   const completeWorkflow = async () => {

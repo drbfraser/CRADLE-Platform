@@ -162,10 +162,17 @@ class FormTemplateQuestion(CradleBaseModel):
     mc_options: Optional[list[MCOption]] = None
 
 
-class FormClassification(CradleBaseModel):
-    id: Optional[str] = None
+class FormClassificationBase(CradleBaseModel):
     name: MultiLangText
+
+
+class FormClassification(FormClassificationBase):
+    id: Optional[str] = None
     name_string_id: Optional[str] = None
+
+
+class UpdateFormClassificationRequest(FormClassificationBase):
+    pass
 
 
 class FormClassificationList(CradleBaseModel):

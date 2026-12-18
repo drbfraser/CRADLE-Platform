@@ -460,11 +460,11 @@ Requires ADMIN.
 
 | Field | Type | Required |
 |---|---|---|
-| `id` | string | yes |
 | `name` | `{ [langCode]: string }` | yes |
-| `name_string_id` | string | yes |
 
-Returns: 200, 400 if english missing or ID mismatch, 404 not found.
+The classification ID comes from the URL.
+
+Returns: 200, 400 if english missing, 404 not found, 409 name exists.
 
 ---
 

@@ -223,10 +223,6 @@ class GetWorkflowInstanceDataResponse(CradleBaseModel, extra="forbid"):
     items: list[WorkflowInstanceDataRowModel]
 
 
-class CreateNewStepRequest(CradleBaseModel):
-    workflow_instance_id: str
-
-
 # Workflow Variable Catalogue
 
 

@@ -12,7 +12,6 @@ from common.api_utils import WorkflowInstanceStepIdPath, convert_query_parameter
 from enums import RoleEnum, WorkflowStepStatusEnum
 from service.workflow.workflow_service import WorkflowService
 from validation.workflow_api_models import (
-    CreateNewStepRequest,
     GetWorkflowInstanceStepsRequest,
     GetWorkflowInstanceStepsResponse,
     WorkflowInstanceStepPatchModel,
@@ -66,22 +65,15 @@ def get_workflow_instance_step(path: WorkflowInstanceStepIdPath):
 @api_workflow_instance_steps.post(
     "/<string:workflow_instance_step_id>", responses={201: WorkflowInstanceStepModel}
 )
-def create_workflow_instance_step(
-    path: WorkflowInstanceStepIdPath, body: CreateNewStepRequest
-):
+def create_workflow_instance_step(path: WorkflowInstanceStepIdPath):
     """
     Create Workflow Instance Step
     Return 409 conflict if incomplete step instance already exists
     """
     step_instance = load_authorized_workflow_step(path.workflow_instance_step_id)
     workflow_instance = workflow_utils.fetch_workflow_instance_or_404(
-        body.workflow_instance_id
+        step_instance.workflow_instance_id
     )
-    require_patient_access(workflow_instance.patient_id)
-    if step_instance.workflow_instance_id != workflow_instance.id:
-        return abort(
-            400, description="Workflow step does not belong to this workflow instance."
-        )
 
     # check whether an incomplete step instance of the same template already exists
     existing_steps = [
@@ -105,7 +97,7 @@ def create_workflow_instance_step(
     )
 
     new_step = WorkflowService.generate_workflow_instance_step(
-        template_step, body.workflow_instance_id
+        template_step, workflow_instance.id
     )
     new_step_id = new_step.id
 
